@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 260" fill="none">
+  <defs>
+    <filter id="bagShadow" x="-15%" y="-10%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#141414" flood-opacity="0.16"/>
+    </filter>
+    <linearGradient id="paperFront" x1="0" y1="65" x2="220" y2="250" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F2EFEA"/>
+    </linearGradient>
+  </defs>
+  <!-- Ribbon Handles -->
+  <path d="M74 78V40C74 20 90 8 110 8C130 8 146 20 146 40V78" stroke="#141414" stroke-width="8" stroke-linecap="round"/>
+  <path d="M84 78V42C84 27 95 17 110 17C125 17 136 27 136 42V78" stroke="#2D2D2D" stroke-width="3" stroke-linecap="round" opacity="0.45"/>
+  <!-- Bag Body -->
+  <g filter="url(#bagShadow)">
+    <polygon points="36,72 184,72 196,238 24,238" fill="url(#paperFront)" stroke="#E3DFD7" stroke-width="1.5"/>
+    <polygon points="184,72 198,80 206,230 196,238" fill="#E6E2DA"/>
+    <!-- Fold crease -->
+    <line x1="36" y1="86" x2="184" y2="86" stroke="#EAE7E1" stroke-width="1.5"/>
+    <!-- Eyelets -->
+    <circle cx="74" cy="81" r="3.5" fill="#141414"/>
+    <circle cx="146" cy="81" r="3.5" fill="#141414"/>
+    <!-- Emblem -->
+    <path d="M120 120C120 115.5 115.8 112.5 110 112.5C103.5 112.5 99 116.5 99 122C99 127.6 103.5 130.5 110.5 133C117.5 135.5 122 138.5 122 145C122 151.5 116.8 156 109.5 156C102.5 156 98 152 98 146.5" stroke="#141414" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="121" cy="127" r="2" fill="#B91C1C"/>
+    <circle cx="99" cy="141" r="2" fill="#B91C1C"/>
+    <!-- Brand Wordmark -->
+    <text x="110" y="186" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="23" font-weight="600" letter-spacing="4" fill="#141414">SYLPHOR</text>
+  </g>
+</svg>

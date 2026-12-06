@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SYLPHOR Admin — Studio Login</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/images/favicon.svg">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/admin.css?v=1">
+</head>
+<body style="display:grid;place-items:center;min-height:100vh;padding:1.2rem;background:#EAE7E1;">
+  <div class="admin-card" style="width:min(440px,100%);padding:2rem;">
+    <div style="text-align:center;margin-bottom:1.5rem;">
+      <img src="../assets/images/sylphor-monogram.svg" alt="SYLPHOR" style="width:44px;height:44px;margin:0 auto 0.6rem;">
+      <div style="font-family:var(--font-serif);font-size:2rem;letter-spacing:0.2em;">SYLPHOR</div>
+      <div style="font-size:0.78rem;color:var(--text-muted);letter-spacing:0.12em;text-transform:uppercase;">Maison Admin Studio</div>
+    </div>
+
+    <div id="mode-banner" style="background:var(--bg-primary);border:1px solid var(--border-color);border-radius:8px;padding:0.75rem;font-size:0.82rem;margin-bottom:1rem;"></div>
+
+    <form id="login-form" style="display:flex;flex-direction:column;gap:0.9rem;">
+      <div class="form-field">
+        <label class="form-label" for="login-email">Admin Email</label>
+        <input class="form-input" id="login-email" type="email" required placeholder="admin@sylphor.com">
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="login-password">Password</label>
+        <input class="form-input" id="login-password" type="password" required placeholder="••••••••">
+      </div>
+      <button class="btn btn-primary" type="submit" id="login-submit-btn">Sign In to Studio</button>
+      <button class="btn btn-outline" type="button" id="preview-mode-btn" style="display:none;">Enter Local Studio Preview</button>
+    </form>
+
+    <details style="margin-top:1.2rem;border-top:1px solid var(--border-color);padding-top:0.9rem;">
+      <summary style="cursor:pointer;font-size:0.8rem;font-weight:600;">Connect Supabase Database (Optional Quick Config)</summary>
+      <form id="supabase-connect-form" style="display:flex;flex-direction:column;gap:0.65rem;margin-top:0.75rem;">
+        <input class="form-input" id="sb-url-input" type="url" placeholder="https://your-project.supabase.co">
+        <input class="form-input" id="sb-key-input" type="text" placeholder="Supabase Anon / Publishable Key">
+        <div style="display:flex;gap:0.5rem;">
+          <button class="btn btn-crimson btn-sm" type="submit" style="flex:1;">Save Connection</button>
+          <button class="btn btn-outline btn-sm" type="button" id="sb-clear-btn">Use Local</button>
+        </div>
+      </form>
+    </details>
+
+    <div style="margin-top:1rem;text-align:center;">
+      <a href="../index.html" style="font-size:0.82rem;color:var(--text-muted);">&#8592; Return to SYLPHOR Storefront</a>
+    </div>
+  </div>
+
+  <script type="module">
+    import {
+      clearRuntimeSupabaseConfig,
+      getEffectiveSupabaseCreds,
+      isSupabaseConfigured,
+      saveRuntimeSupabaseConfig
+    } from '../js/config.js';
+    import { resetSupabaseClient } from '../js/supabase.js';
+    import { enterPreviewAdminMode, getAdminSession, signInAdmin } from '../js/api.js';
+    import { showToast } from '../js/utils.js';
+
+    const banner = document.getElementById('mode-banner');
+    const previewBtn = document.getElementById('preview-mode-btn');
+    const { url, anonKey } = getEffectiveSupabaseCreds();
+    document.getElementById('sb-url-input').value = url;
+    document.getElementById('sb-key-input').value = anonKey;
+
+    if (isSupabaseConfigured()) {
+      banner.innerHTML = '<strong>Supabase Connected:</strong> Sign in with your authorized admin account.';
+    } else {
+      banner.innerHTML = '<strong>Local Studio Preview Mode:</strong> Supabase URL/Key not configured yet. You can preview and customize everything locally, or connect Supabase below.';
+      previewBtn.style.display = 'inline-flex';
+    }
+
+    getAdminSession().then((sess) => {
+      if (sess) window.location.href = './index.html';
+    });
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await signInAdmin(
+          document.getElementById('login-email').value.trim(),
+          document.getElementById('login-password').value
+        );
+        window.location.href = './index.html';
+      } catch (err) {
+        showToast(err.message || 'Sign in failed', 'crimson');
+      }
+    });
+
+    previewBtn.addEventListener('click', () => {
+      enterPreviewAdminMode();
+      window.location.href = './index.html';
+    });
+
+    document.getElementById('supabase-connect-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      saveRuntimeSupabaseConfig(
+        document.getElementById('sb-url-input').value,
+        document.getElementById('sb-key-input').value
+      );
+      resetSupabaseClient();
+      window.location.reload();
+    });
+
+    document.getElementById('sb-clear-btn').addEventListener('click', () => {
+      clearRuntimeSupabaseConfig();
+      resetSupabaseClient();
+      window.location.reload();
+    });
+  </script>
+</body>
+</html>
