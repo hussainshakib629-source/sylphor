@@ -1,93 +1,18 @@
 /**
- * SYLPHOR — Editorial Garment & Lookbook SVG Studio Art + Default Store Seed
- * Ensures every screen, 3D card, and lookbook renders sharp luxury visuals
- * immediately on first boot and in offline/local preview mode.
+ * SYLPHOR — Studio Garment & Lookbook Catalog Defaults
+ * Uses real studio-lit hanging garments (front & back), 360° spin GIFs,
+ * and editorial fashion lookbook photography.
  */
 
-export function createGarmentIllustration(type = 'coat', color = '#9E8770', accent = '#141414') {
-  const shapes = {
-    coat: `
-      <path d="M92 52 L116 42 L140 52 L168 74 L156 138 L142 135 L138 96 L138 205 L94 205 L94 96 L90 135 L76 138 L64 74 Z" fill="${color}" stroke="${accent}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M104 45 L116 98 L128 45" fill="none" stroke="${accent}" stroke-width="2.2"/>
-      <line x1="116" y1="98" x2="116" y2="205" stroke="${accent}" stroke-width="1.6" opacity="0.65"/>
-      <circle cx="107" cy="118" r="2.6" fill="${accent}"/><circle cx="125" cy="118" r="2.6" fill="${accent}"/>
-      <circle cx="107" cy="142" r="2.6" fill="${accent}"/><circle cx="125" cy="142" r="2.6" fill="${accent}"/>
-    `,
-    hoodie: `
-      <path d="M95 52 Q116 32 137 52 L166 74 L156 142 L140 138 L138 98 L138 190 L94 190 L94 98 L92 138 L76 142 L66 74 Z" fill="${color}" stroke="${accent}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M98 53 Q116 74 134 53" fill="none" stroke="${accent}" stroke-width="2.2"/>
-      <line x1="110" y1="64" x2="110" y2="92" stroke="${accent}" stroke-width="2" stroke-linecap="round"/>
-      <line x1="122" y1="64" x2="122" y2="92" stroke="${accent}" stroke-width="2" stroke-linecap="round"/>
-      <path d="M97 140 L135 140 L139 168 L93 168 Z" fill="none" stroke="${accent}" stroke-width="1.8" opacity="0.55"/>
-    `,
-    sweater: `
-      <path d="M95 54 Q116 64 137 54 L167 74 L155 142 L140 138 L138 96 L138 188 L94 188 L94 96 L92 138 L77 142 L65 74 Z" fill="${color}" stroke="${accent}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M96 55 Q116 68 136 55" fill="none" stroke="${accent}" stroke-width="2.5"/>
-      <line x1="94" y1="180" x2="138" y2="180" stroke="${accent}" stroke-width="2" opacity="0.5"/>
-    `,
-    shirt: `
-      <path d="M96 50 L116 58 L136 50 L166 72 L156 142 L141 139 L138 94 L138 192 Q116 202 94 192 L94 94 L91 139 L76 142 L66 72 Z" fill="${color}" stroke="${accent}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M96 50 L108 66 L116 58 L124 66 L136 50" fill="none" stroke="${accent}" stroke-width="2"/>
-      <line x1="116" y1="58" x2="116" y2="195" stroke="${accent}" stroke-width="1.6" opacity="0.55"/>
-    `,
-    dress: `
-      <line x1="98" y1="42" x2="98" y2="68" stroke="${accent}" stroke-width="2.2"/>
-      <line x1="134" y1="42" x2="134" y2="68" stroke="${accent}" stroke-width="2.2"/>
-      <path d="M96 68 Q116 82 136 68 L142 115 L154 212 Q116 220 78 212 L90 115 Z" fill="${color}" stroke="${accent}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M100 76 Q116 90 132 76" fill="none" stroke="#FFFFFF" stroke-width="1.4" opacity="0.45"/>
-    `,
-    trousers: `
-      <path d="M88 48 L144 48 L152 208 L124 208 L116 105 L108 208 L80 208 Z" fill="${color}" stroke="${accent}" stroke-width="2.2" stroke-linejoin="round"/>
-      <line x1="88" y1="62" x2="144" y2="62" stroke="${accent}" stroke-width="1.8" opacity="0.6"/>
-      <line x1="100" y1="70" x2="96" y2="198" stroke="#FFFFFF" stroke-width="1.2" opacity="0.35"/>
-      <line x1="132" y1="70" x2="136" y2="198" stroke="#FFFFFF" stroke-width="1.2" opacity="0.35"/>
-    `,
-    tee: `
-      <path d="M96 52 Q116 66 136 52 L166 72 L152 104 L138 98 L138 188 L94 188 L94 98 L80 104 L66 72 Z" fill="${color}" stroke="${accent}" stroke-width="2.2" stroke-linejoin="round"/>
-    `
-  };
-  const body = shapes[type] || shapes.coat;
-  const svg = `
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 232 248">
-      <rect width="232" height="248" fill="#F6F5F2"/>
-      <line x1="20" y1="24" x2="212" y2="24" stroke="#C8C4BC" stroke-width="3.5" stroke-linecap="round"/>
-      <path d="M116 24 C116 14 123 12 123 18 C123 23 116 25 116 32" fill="none" stroke="#78756E" stroke-width="2.2" stroke-linecap="round"/>
-      <path d="M84 48 L116 32 L148 48" fill="none" stroke="#8C6B4F" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-      ${body}
-    </svg>
-  `.trim();
-  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+export function createGarmentIllustration(type = 'coat') {
+  const valid = ['coat', 'hoodie', 'dress', 'sweater', 'shirt', 'trousers', 'tee'];
+  const slug = valid.includes(type) ? type : 'coat';
+  return `./assets/images/${slug}-front.png`;
 }
 
 export function createLookbookIllustration(index = 0) {
-  const palettes = [
-    { bg: '#E3DFD7', coat: '#9E8770', inner: '#141414', accent: '#B91C1C', title: 'MONOLITH 01' },
-    { bg: '#DDD9D0', coat: '#C4633B', inner: '#F6F5F2', accent: '#141414', title: 'ATELIER 02' },
-    { bg: '#221B1B', coat: '#B91C1C', inner: '#141414', accent: '#F6F5F2', title: 'NOCTURNE 03' }
-  ];
-  const p = palettes[index % palettes.length];
-  const svg = `
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 680">
-      <defs>
-        <linearGradient id="studioBg" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="${p.bg}"/>
-          <stop offset="100%" stop-color="#CFCAC0"/>
-        </linearGradient>
-      </defs>
-      <rect width="540" height="680" fill="url(#studioBg)"/>
-      <circle cx="270" cy="148" r="34" fill="#D4B59E"/>
-      <path d="M236 142 Q270 100 304 142 Q298 112 270 110 Q242 112 236 142 Z" fill="#1C1917"/>
-      <rect x="256" y="178" width="28" height="28" rx="8" fill="#D4B59E"/>
-      <!-- High-fashion silhouette -->
-      <path d="M188 218 L244 195 L296 195 L352 218 L392 385 L356 392 L338 290 L338 560 L202 560 L202 290 L184 392 L148 385 Z" fill="${p.coat}"/>
-      <path d="M244 195 L270 320 L296 195 Z" fill="${p.inner}"/>
-      <path d="M220 560 L254 560 L254 648 L216 648 Z" fill="#141414"/>
-      <path d="M286 560 L320 560 L324 648 L286 648 Z" fill="#141414"/>
-      <text x="36" y="62" font-family="Georgia, serif" font-size="18" letter-spacing="5" fill="${p.accent}">${p.title}</text>
-      <text x="36" y="644" font-family="sans-serif" font-size="12" letter-spacing="3" fill="${p.accent}" opacity="0.7">SYLPHOR STUDIO LOOKBOOK</text>
-    </svg>
-  `.trim();
-  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+  const idx = ((index % 3) + 3) % 3 + 1;
+  return `./assets/images/lookbook-${idx}.jpg`;
 }
 
 export const DEFAULT_STORE_DATA = {
@@ -108,7 +33,7 @@ export const DEFAULT_STORE_DATA = {
     header_sticky: true,
     header_show_search: true,
     header_bag_label: 'BAG',
-    hero_badge: 'LOOKBOOK 01 — WINTER ATELIER',
+    hero_badge: 'COLLECTION 2027 · LOOKBOOK',
     hero_title: 'Architectural Silhouettes in Motion.',
     hero_subtitle:
       'Explore garments suspended on our interactive 3D studio rail. Inspect every cut in 360 degrees before placing it in your bag.',
@@ -116,9 +41,9 @@ export const DEFAULT_STORE_DATA = {
     hero_cta_secondary: 'VIEW COLLECTION',
     lookbook_next_label: 'NEXT',
     rail_badge_label: 'VIEW',
-    rail_title: 'THE RAIL — 3D WARDROBE',
+    rail_title: 'The Rail',
     rail_subtitle:
-      'Drag, scroll, or swipe across the brushed steel rail. Click any garment to open the 360° Garment Inspector.',
+      'Drag, swipe, or scroll across the brushed steel rail. Tap any garment to rotate 360°, change colors, or view its spin GIF.',
     inspector_title: '3D GARMENT INSPECTOR',
     collection_title: 'CURATED ARCHIVE',
     collection_subtitle:
@@ -126,8 +51,8 @@ export const DEFAULT_STORE_DATA = {
     atelier_badge: 'THE MAISON',
     atelier_title: 'Tailored for Three Dimensions.',
     atelier_body:
-      'Every SYLPHOR piece is photographed front and back, modeled for real-time 3D drape inspection, and crafted in small numbered runs from Italian wool, brushed organic fleece, and mulberry silk.',
-    atelier_image_url: createLookbookIllustration(0),
+      'Every SYLPHOR piece is photographed front and back on natural cedar hangers, fitted with 360-degree rotation and fabric drape preview, and crafted in small numbered runs.',
+    atelier_image_url: './assets/images/lookbook-1.jpg',
     atelier_image_path: '',
     footer_bio:
       'SYLPHOR is a contemporary luxury fashion house uniting architectural tailoring with interactive 3D wardrobe curation.',
@@ -213,14 +138,15 @@ export const DEFAULT_STORE_DATA = {
       description:
         'Architectural double-breasted overcoat tailored from brushed Italian virgin wool with structured shoulders and horn buttons.',
       fabric_care: '100% Virgin Wool · Cupro Lining · Specialist Dry Clean',
-      front_image_url: createGarmentIllustration('coat', '#9E8770', '#141414'),
-      back_image_url: createGarmentIllustration('coat', '#8E7760', '#141414'),
-      spin_gif_url: '',
+      front_image_url: './assets/images/coat-front.png',
+      back_image_url: './assets/images/coat-back.png',
+      spin_gif_url: './assets/images/coat-360.gif',
       model_3d_url: '',
       colors: [
-        { name: 'Camel Taupe', hex: '#9E8770' },
+        { name: 'Camel Taupe', hex: '#A48262' },
         { name: 'Obsidian', hex: '#141414' },
-        { name: 'Crimson', hex: '#B91C1C' }
+        { name: 'Crimson', hex: '#B91C1C' },
+        { name: 'Slate Navy', hex: '#28384D' }
       ],
       sizes: ['XS', 'S', 'M', 'L', 'XL'],
       show_on_rail: true,
@@ -239,16 +165,17 @@ export const DEFAULT_STORE_DATA = {
       status: 'live_3d',
       garment_type: 'hoodie',
       description:
-        'Boxy heavyweight organic cotton fleece hoodie with double-lined sculpted hood, concealed kangaroo pocket, and tonal matte drawcords.',
+        'Boxy heavyweight organic cotton fleece hoodie with double-lined sculpted hood, kangaroo pocket, and ribbed cuffs.',
       fabric_care: '480 GSM Organic Cotton Fleece · Cold Gentle Wash',
-      front_image_url: createGarmentIllustration('hoodie', '#C4633B', '#141414'),
-      back_image_url: createGarmentIllustration('hoodie', '#B55732', '#141414'),
-      spin_gif_url: '',
+      front_image_url: './assets/images/hoodie-front.png',
+      back_image_url: './assets/images/hoodie-back.png',
+      spin_gif_url: './assets/images/hoodie-360.gif',
       model_3d_url: '',
       colors: [
-        { name: 'Terracotta Rust', hex: '#C4633B' },
+        { name: 'Terracotta Rust', hex: '#9D4A33' },
         { name: 'Obsidian', hex: '#141414' },
-        { name: 'Heather Slate', hex: '#6B6D70' }
+        { name: 'Heather Slate', hex: '#6B6D70' },
+        { name: 'Forest Olive', hex: '#3F4B3B' }
       ],
       sizes: ['XS', 'S', 'M', 'L', 'XL'],
       show_on_rail: true,
@@ -267,16 +194,16 @@ export const DEFAULT_STORE_DATA = {
       status: 'low_stock',
       garment_type: 'dress',
       description:
-        'Bias-cut liquid mulberry silk slip dress with sculpted cowl neckline and delicate hand-rolled spaghetti straps.',
+        'Bias-cut liquid mulberry silk slip dress with sculpted cowl neckline, open back, and delicate spaghetti straps.',
       fabric_care: '100% 22-Momme Mulberry Silk · Dry Clean Only',
-      front_image_url: createGarmentIllustration('dress', '#B91C1C', '#141414'),
-      back_image_url: createGarmentIllustration('dress', '#991B1B', '#141414'),
-      spin_gif_url: '',
+      front_image_url: './assets/images/dress-front.png',
+      back_image_url: './assets/images/dress-back.png',
+      spin_gif_url: './assets/images/dress-360.gif',
       model_3d_url: '',
       colors: [
-        { name: 'Sylphor Crimson', hex: '#B91C1C' },
+        { name: 'Sylphor Crimson', hex: '#8F1622' },
         { name: 'Obsidian', hex: '#141414' },
-        { name: 'Ivory Pearl', hex: '#EFECE6' }
+        { name: 'Champagne Pearl', hex: '#D8CFC2' }
       ],
       sizes: ['XS', 'S', 'M', 'L'],
       show_on_rail: true,
@@ -292,19 +219,20 @@ export const DEFAULT_STORE_DATA = {
       price: 420,
       compare_at_price: null,
       stock: 22,
-      status: 'in_stock',
+      status: 'live_3d',
       garment_type: 'sweater',
       description:
         'Relaxed crew-neck knit spun from fine Mongolian cashmere with ribbed architectural cuffs and dropped shoulder seam.',
       fabric_care: '100% Grade-A Cashmere · Hand Wash Cold',
-      front_image_url: createGarmentIllustration('sweater', '#DFDAD0', '#141414'),
-      back_image_url: createGarmentIllustration('sweater', '#D2CCC0', '#141414'),
-      spin_gif_url: '',
+      front_image_url: './assets/images/sweater-front.png',
+      back_image_url: './assets/images/sweater-back.png',
+      spin_gif_url: './assets/images/sweater-360.gif',
       model_3d_url: '',
       colors: [
-        { name: 'Oatmeal Heather', hex: '#DFDAD0' },
+        { name: 'Oatmeal Heather', hex: '#DED5C8' },
         { name: 'Charcoal', hex: '#2A2A2A' },
-        { name: 'Camel', hex: '#B09475' }
+        { name: 'Camel', hex: '#A8896C' },
+        { name: 'Crimson', hex: '#9E1B1B' }
       ],
       sizes: ['XS', 'S', 'M', 'L', 'XL'],
       show_on_rail: true,
@@ -325,18 +253,18 @@ export const DEFAULT_STORE_DATA = {
       description:
         'Crisp high-twist Egyptian cotton poplin shirt with concealed placket, elongated cuffs, and curved shirttail hem.',
       fabric_care: '100% Long-Staple Egyptian Cotton · Cold Wash',
-      front_image_url: createGarmentIllustration('shirt', '#FFFFFF', '#141414'),
-      back_image_url: createGarmentIllustration('shirt', '#F2F0EB', '#141414'),
-      spin_gif_url: '',
+      front_image_url: './assets/images/shirt-front.png',
+      back_image_url: './assets/images/shirt-back.png',
+      spin_gif_url: './assets/images/shirt-360.gif',
       model_3d_url: '',
       colors: [
-        { name: 'Gallery White', hex: '#F7F6F2' },
-        { name: 'Ice Blue', hex: '#CBD5E1' },
+        { name: 'Gallery White', hex: '#F2EFEA' },
+        { name: 'Ice Blue', hex: '#B9CBE0' },
         { name: 'Obsidian', hex: '#141414' }
       ],
       sizes: ['XS', 'S', 'M', 'L', 'XL'],
       show_on_rail: true,
-      is_featured: false,
+      is_featured: true,
       is_published: true,
       display_order: 5
     },
@@ -348,35 +276,64 @@ export const DEFAULT_STORE_DATA = {
       price: 460,
       compare_at_price: null,
       stock: 15,
-      status: 'in_stock',
+      status: 'live_3d',
       garment_type: 'trousers',
       description:
         'High-waisted double-pleated wide-leg trousers cut from fluid Japanese wool-gabardine with crisp front crease.',
       fabric_care: '100% Japanese Wool Gabardine · Dry Clean',
-      front_image_url: createGarmentIllustration('trousers', '#1C1C1C', '#444444'),
-      back_image_url: createGarmentIllustration('trousers', '#141414', '#444444'),
-      spin_gif_url: '',
+      front_image_url: './assets/images/trousers-front.png',
+      back_image_url: './assets/images/trousers-back.png',
+      spin_gif_url: './assets/images/trousers-360.gif',
       model_3d_url: '',
       colors: [
-        { name: 'Obsidian', hex: '#141414' },
-        { name: 'Espresso', hex: '#3E322B' },
-        { name: 'Stone', hex: '#CFC8BC' }
+        { name: 'Obsidian', hex: '#181818' },
+        { name: 'Espresso', hex: '#4A3931' },
+        { name: 'Warm Stone', hex: '#B8B0A2' }
       ],
       sizes: ['XS', 'S', 'M', 'L', 'XL'],
       show_on_rail: true,
       is_featured: true,
       is_published: true,
       display_order: 6
+    },
+    {
+      id: 'prod-tee-7',
+      slug: 'sylphor-heavyweight-tee',
+      name: 'SYLPHOR 27 Heavyweight Tee',
+      category: 'Tops',
+      price: 190,
+      compare_at_price: null,
+      stock: 42,
+      status: 'live_3d',
+      garment_type: 'tee',
+      description:
+        '320 GSM ringspun combed cotton tee with subtle chest mark and bold SYLPHOR 27 architectural back typography.',
+      fabric_care: '100% Organic Ringspun Cotton · Dropped Shoulder',
+      front_image_url: './assets/images/tee-front.png',
+      back_image_url: './assets/images/tee-back.png',
+      spin_gif_url: './assets/images/tee-360.gif',
+      model_3d_url: '',
+      colors: [
+        { name: 'Heather Ash', hex: '#A8AAAD' },
+        { name: 'Cobalt Royal', hex: '#2251A8' },
+        { name: 'Burnt Rust', hex: '#C65322' },
+        { name: 'Obsidian', hex: '#1A1A1A' }
+      ],
+      sizes: ['XS', 'S', 'M', 'L', 'XL'],
+      show_on_rail: true,
+      is_featured: true,
+      is_published: true,
+      display_order: 7
     }
   ],
   lookbooks: [
     {
       id: 'lb-1',
       title: 'Look 01 — Monolith Tailoring',
-      season: 'WINTER ARCHIVE 26',
+      season: 'WINTER ARCHIVE 27',
       subtitle:
         'Structured camel virgin wool paired with fine oatmeal cashmere and wide-pleat gabardine trousers.',
-      model_image_url: createLookbookIllustration(0),
+      model_image_url: './assets/images/lookbook-1.jpg',
       cta_label: 'NEXT',
       display_order: 1,
       is_published: true,
@@ -385,10 +342,10 @@ export const DEFAULT_STORE_DATA = {
     {
       id: 'lb-2',
       title: 'Look 02 — Sculpted Street Atelier',
-      season: 'WINTER ARCHIVE 26',
+      season: 'WINTER ARCHIVE 27',
       subtitle:
         '480 GSM terracotta organic fleece layered beneath crisp architectural poplin and obsidian tailoring.',
-      model_image_url: createLookbookIllustration(1),
+      model_image_url: './assets/images/lookbook-2.jpg',
       cta_label: 'NEXT',
       display_order: 2,
       is_published: true,
@@ -400,11 +357,11 @@ export const DEFAULT_STORE_DATA = {
       season: 'CAPSULE EDITION',
       subtitle:
         'Liquid mulberry silk in signature Sylphor Crimson balanced with structured outerwear.',
-      model_image_url: createLookbookIllustration(2),
+      model_image_url: './assets/images/lookbook-3.jpg',
       cta_label: 'NEXT',
       display_order: 3,
       is_published: true,
-      product_ids: ['prod-dress-3', 'prod-coat-1', 'prod-shirt-5']
+      product_ids: ['prod-dress-3', 'prod-coat-1', 'prod-tee-7']
     }
   ],
   orders: [
@@ -418,9 +375,9 @@ export const DEFAULT_STORE_DATA = {
       city: 'Dhaka',
       payment_method: 'Card / Express',
       notes: 'Signature garment bag requested.',
-      subtotal: 980,
+      subtotal: 890,
       shipping_fee: 0,
-      total: 980,
+      total: 890,
       status: 'paid',
       created_at: new Date(Date.now() - 3600 * 1000 * 5).toISOString(),
       order_items: [

@@ -86,7 +86,7 @@ function renderCustomizableBranding() {
     `;
   }
 
-  // Navigation Links
+  // Navigation Links (Desktop + Mobile Drawer with Admin link)
   const navHtml = state.navigation
     .map(
       (n) =>
@@ -94,7 +94,8 @@ function renderCustomizableBranding() {
     )
     .join('');
   document.getElementById('header-nav-list').innerHTML = navHtml;
-  document.getElementById('mobile-nav-list').innerHTML = navHtml;
+  document.getElementById('mobile-nav-list').innerHTML =
+    navHtml + `<li><a class="nav-link" href="./admin/index.html">Admin Studio</a></li>`;
 
   // Hero & Section Copy
   document.getElementById('hero-badge').textContent = s.hero_badge || '';
@@ -102,9 +103,7 @@ function renderCustomizableBranding() {
   document.getElementById('hero-subtitle').textContent = s.hero_subtitle || '';
   document.getElementById('hero-cta-primary').textContent = s.hero_cta_primary || 'ENTER 3D RAIL';
   document.getElementById('hero-cta-secondary').textContent = s.hero_cta_secondary || 'VIEW COLLECTION';
-  document.getElementById('rail-badge-text')?.remove();
-  document.getElementById('rail-view-badge').textContent = s.rail_badge_label || 'VIEW';
-  document.getElementById('rail-title').textContent = s.rail_title || 'THE RAIL — 3D WARDROBE';
+  document.getElementById('rail-title').textContent = s.rail_title || 'The Rail';
   document.getElementById('rail-subtitle').textContent = s.rail_subtitle || '';
   document.getElementById('inspector-heading').textContent = s.inspector_title || '3D GARMENT INSPECTOR';
   document.getElementById('collection-title').textContent = s.collection_title || 'CURATED ARCHIVE';
@@ -115,7 +114,7 @@ function renderCustomizableBranding() {
   document.getElementById('atelier-title').textContent = s.atelier_title || '';
   document.getElementById('atelier-body').textContent = s.atelier_body || '';
   const atelierImg = document.getElementById('atelier-image');
-  atelierImg.src = sanitizeUrl(s.atelier_image_url) || state.lookbooks[0]?.model_image_url || '';
+  atelierImg.src = sanitizeUrl(s.atelier_image_url) || state.lookbooks[0]?.model_image_url || './assets/images/lookbook-1.jpg';
 
   // Newsletter & Footer
   document.getElementById('newsletter-title').textContent = s.newsletter_title || '';
@@ -172,15 +171,32 @@ function renderCustomizableBranding() {
 }
 
 // =============================================================================
-// LOOKBOOK & BAG DROP
+// LOOKBOOK & VIDEO-1 GARMENT-INTO-BAG DROP ANIMATION
 // =============================================================================
+function getActiveLookItems() {
+  const lbs = state.lookbooks;
+  if (!lbs.length) return [];
+  const idx = state.lookbookIdx % lbs.length;
+  const lb = lbs[idx];
+  const byId = Object.fromEntries(state.products.map((p) => [p.id, p]));
+  let items = (lb.product_ids || []).map((id) => byId[id]).filter(Boolean);
+  if (!items.length) items = state.products.slice(0, 3);
+  return items;
+}
+
 function renderLookbook() {
   const lbs = state.lookbooks;
   if (!lbs.length) return;
   const idx = state.lookbookIdx % lbs.length;
   const lb = lbs[idx];
 
-  document.getElementById('lookbook-image').src = sanitizeUrl(lb.model_image_url) || '';
+  const imgEl = document.getElementById('lookbook-image');
+  imgEl.style.opacity = '0.35';
+  imgEl.src = sanitizeUrl(lb.model_image_url) || './assets/images/lookbook-1.jpg';
+  requestAnimationFrame(() => {
+    imgEl.style.opacity = '1';
+  });
+
   document.getElementById('lookbook-season').textContent = lb.season || '';
   document.getElementById('lookbook-title').textContent = lb.title || '';
   document.getElementById('lookbook-subtitle').textContent = lb.subtitle || '';
@@ -195,11 +211,11 @@ function renderLookbook() {
     )
     .join('');
 
-  const byId = Object.fromEntries(state.products.map((p) => [p.id, p]));
-  let items = (lb.product_ids || []).map((id) => byId[id]).filter(Boolean);
-  if (!items.length) items = state.products.slice(0, 3);
-
+  const items = getActiveLookItems();
   const cur = currency();
+  const totalSum = items.reduce((s, p) => s + Number(p.price || 0), 0);
+  document.getElementById('complete-look-total').textContent = formatPrice(totalSum, cur);
+
   document.getElementById('look-cards-list').innerHTML = items
     .map((p) => {
       const sizes = p.sizes?.length ? p.sizes : ['S', 'M', 'L'];
@@ -230,17 +246,49 @@ function renderLookbook() {
 }
 
 let bagDropTimer = null;
-function triggerHangingBagDrop() {
+function triggerHangingBagDrop(product, sourceEl) {
   const stage = document.getElementById('bag-drop-stage');
+  const flyLayer = document.getElementById('flying-garment-layer');
+  stage.classList.remove('is-catching');
   stage.classList.add('is-dropping');
+
+  // Spawn flying garment thumbnail swooping into the SYLPHOR shopping bag
+  if (product?.front_image_url) {
+    const fly = document.createElement('img');
+    fly.src = sanitizeUrl(product.front_image_url);
+    fly.alt = '';
+    fly.className = 'flying-garment-img';
+
+    const srcRect = sourceEl?.getBoundingClientRect();
+    const startX = srcRect ? srcRect.left + srcRect.width * 0.5 - 40 : window.innerWidth * 0.48;
+    const startY = srcRect ? srcRect.top + srcRect.height * 0.5 - 45 : window.innerHeight * 0.45;
+    const bagRect = stage.getBoundingClientRect();
+    const endX = (bagRect.left || window.innerWidth - 115) + 32;
+    const endY = 128;
+
+    fly.style.left = `${startX}px`;
+    fly.style.top = `${startY}px`;
+    flyLayer.appendChild(fly);
+
+    requestAnimationFrame(() => {
+      fly.style.transform = `translate3d(${endX - startX}px, ${endY - startY}px, 0) scale(0.32) rotate(-10deg)`;
+      fly.style.opacity = '0.08';
+    });
+
+    setTimeout(() => {
+      stage.classList.add('is-catching');
+      fly.remove();
+    }, 520);
+  }
+
   clearTimeout(bagDropTimer);
   bagDropTimer = setTimeout(() => {
-    stage.classList.remove('is-dropping');
-  }, 1500);
+    stage.classList.remove('is-dropping', 'is-catching');
+  }, 1650);
 }
 
 // =============================================================================
-// THE RAIL (3D WARDROBE)
+// THE RAIL (STUDIO HANGING WARDROBE)
 // =============================================================================
 function getRailProducts() {
   const railAll = state.products.filter((p) => p.show_on_rail !== false);
@@ -260,14 +308,11 @@ function renderRailFilters() {
 
 function updateRailFocusDisplay(product) {
   state.railFocusedProduct = product || null;
-  const badge = document.getElementById('rail-view-badge');
   if (!product) {
-    badge.style.display = 'none';
     document.getElementById('rail-focus-name').textContent = 'No garments in this category';
     document.getElementById('rail-focus-desc').textContent = '';
     return;
   }
-  badge.style.display = 'inline-flex';
   document.getElementById('rail-focus-name').textContent = product.name;
   document.getElementById('rail-focus-desc').textContent = `${product.category} · ${formatPrice(
     product.price,
@@ -276,11 +321,12 @@ function updateRailFocusDisplay(product) {
 }
 
 async function initRail3D() {
-  const canvas = document.getElementById('wardrobe-rail-canvas');
+  const stage = document.getElementById('wardrobe-rail-stage');
   const railProducts = getRailProducts();
   state.rail3D = new WardrobeRail3D({
-    canvas,
+    stage,
     products: railProducts,
+    badgeLabel: state.settings?.rail_badge_label || 'VIEW',
     onFocusChange: (prod) => updateRailFocusDisplay(prod),
     onSelectProduct: (prod) => openInspector(prod)
   });
@@ -354,6 +400,12 @@ function renderCollectionGrid() {
 // =============================================================================
 // 3D GARMENT INSPECTOR MODAL
 // =============================================================================
+function setInspectorActiveTab(btnId) {
+  ['insp-view-3d', 'insp-view-front', 'insp-view-back', 'insp-view-gif'].forEach((id) => {
+    document.getElementById(id)?.classList.toggle('is-active', id === btnId);
+  });
+}
+
 async function openInspector(product) {
   if (!product) return;
   state.inspectorProduct = product;
@@ -391,6 +443,7 @@ async function openInspector(product) {
   const canvas3d = document.getElementById('inspector-3d-canvas');
   gifStage.classList.remove('is-active');
   canvas3d.style.display = 'block';
+  setInspectorActiveTab('insp-view-3d');
 
   const mediaUrl = sanitizeUrl(product.spin_gif_url);
   if (mediaUrl) {
@@ -404,6 +457,9 @@ async function openInspector(product) {
     gifStage.innerHTML = '';
   }
 
+  // Blur background rail while inspecting (Video 1 effect)
+  state.rail3D?.setBlurred(true);
+
   const backdrop = document.getElementById('inspector-modal-backdrop');
   backdrop.classList.add('is-open');
   backdrop.setAttribute('aria-hidden', 'false');
@@ -412,11 +468,13 @@ async function openInspector(product) {
     state.inspector3D = new GarmentInspector3D(canvas3d);
     await state.inspector3D.init();
   }
-  state.inspector3D.setGarment(product, state.inspectorColor.hex);
+  await state.inspector3D.setGarment(product, state.inspectorColor.hex);
+  state.inspector3D.autoRotate = true;
   document.getElementById('insp-spin-toggle').textContent = 'Pause Spin';
 }
 
 function closeInspector() {
+  state.rail3D?.setBlurred(false);
   const backdrop = document.getElementById('inspector-modal-backdrop');
   backdrop.classList.remove('is-open');
   backdrop.setAttribute('aria-hidden', 'true');
@@ -425,7 +483,7 @@ function closeInspector() {
 // =============================================================================
 // SHOPPING BAG & CHECKOUT
 // =============================================================================
-function addToCart(product, size, colorObj) {
+function addToCart(product, size, colorObj, sourceEl) {
   if (!product) return;
   const chosenSize = size || (product.sizes?.includes('M') ? 'M' : product.sizes?.[0] || 'M');
   const chosenColor = colorObj?.name || product.colors?.[0]?.name || 'Signature';
@@ -450,7 +508,7 @@ function addToCart(product, size, colorObj) {
     });
   }
   saveCart();
-  triggerHangingBagDrop();
+  triggerHangingBagDrop(product, sourceEl);
   showToast(`${product.name} (${chosenSize}) added to your bag`);
 }
 
@@ -535,6 +593,10 @@ function bindEvents() {
     document.getElementById('mobile-nav-drawer').classList.toggle('is-open');
   });
 
+  document.getElementById('mobile-nav-list').addEventListener('click', () => {
+    document.getElementById('mobile-nav-drawer').classList.remove('is-open');
+  });
+
   document.getElementById('search-toggle-btn').addEventListener('click', () => {
     const wrap = document.getElementById('search-bar-wrap');
     wrap.classList.toggle('is-open');
@@ -581,7 +643,7 @@ function bindEvents() {
       const prod = state.products.find((p) => p.id === addBtn.dataset.lookAdd);
       const card = addBtn.closest('.look-item-card');
       const selectedSize = card.querySelector('.size-pill.is-selected')?.dataset.pickSize;
-      addToCart(prod, selectedSize);
+      addToCart(prod, selectedSize, prod?.colors?.[0], addBtn);
       return;
     }
     const inspectBtn = e.target.closest('[data-inspect-id]');
@@ -589,6 +651,17 @@ function bindEvents() {
       const prod = state.products.find((p) => p.id === inspectBtn.dataset.inspectId);
       openInspector(prod);
     }
+  });
+
+  document.getElementById('complete-look-add-all').addEventListener('click', (e) => {
+    const items = getActiveLookItems();
+    if (!items.length) return;
+    items.forEach((p, idx) => {
+      const card = document.querySelector(`[data-look-product="${p.id}"]`);
+      const sz = card?.querySelector('.size-pill.is-selected')?.dataset.pickSize || 'M';
+      addToCart(p, sz, p.colors?.[0], idx === 0 ? e.currentTarget : null);
+    });
+    showToast(`Added all ${items.length} pieces to your bag`);
   });
 
   // 3D Rail Controls
@@ -601,14 +674,11 @@ function bindEvents() {
   });
   document.getElementById('rail-prev-btn').addEventListener('click', () => state.rail3D?.step(-1));
   document.getElementById('rail-next-btn').addEventListener('click', () => state.rail3D?.step(1));
-  document.getElementById('rail-view-badge').addEventListener('click', () =>
-    openInspector(state.railFocusedProduct)
-  );
   document.getElementById('rail-inspect-btn').addEventListener('click', () =>
     openInspector(state.railFocusedProduct)
   );
-  document.getElementById('rail-quick-add-btn').addEventListener('click', () =>
-    addToCart(state.railFocusedProduct)
+  document.getElementById('rail-quick-add-btn').addEventListener('click', (e) =>
+    addToCart(state.railFocusedProduct, 'M', state.railFocusedProduct?.colors?.[0], e.currentTarget)
   );
 
   // Collection Grid Actions
@@ -622,7 +692,7 @@ function bindEvents() {
     const addEl = e.target.closest('[data-quick-add]');
     if (addEl) {
       const prod = state.products.find((p) => p.id === addEl.dataset.quickAdd);
-      addToCart(prod);
+      addToCart(prod, 'M', prod?.colors?.[0], addEl);
     }
   });
 
@@ -660,29 +730,44 @@ function bindEvents() {
   document.getElementById('insp-view-3d').addEventListener('click', () => {
     document.getElementById('inspector-gif-stage').classList.remove('is-active');
     document.getElementById('inspector-3d-canvas').style.display = 'block';
+    setInspectorActiveTab('insp-view-3d');
+    if (state.inspector3D) state.inspector3D.autoRotate = true;
+    document.getElementById('insp-spin-toggle').textContent = 'Pause Spin';
   });
   document.getElementById('insp-view-front').addEventListener('click', () => {
     document.getElementById('inspector-gif-stage').classList.remove('is-active');
     document.getElementById('inspector-3d-canvas').style.display = 'block';
+    setInspectorActiveTab('insp-view-front');
     state.inspector3D?.snapView('front');
+    document.getElementById('insp-spin-toggle').textContent = 'Resume Spin';
   });
   document.getElementById('insp-view-back').addEventListener('click', () => {
     document.getElementById('inspector-gif-stage').classList.remove('is-active');
     document.getElementById('inspector-3d-canvas').style.display = 'block';
+    setInspectorActiveTab('insp-view-back');
     state.inspector3D?.snapView('back');
+    document.getElementById('insp-spin-toggle').textContent = 'Resume Spin';
   });
   document.getElementById('insp-view-gif').addEventListener('click', () => {
     document.getElementById('inspector-3d-canvas').style.display = 'none';
     document.getElementById('inspector-gif-stage').classList.add('is-active');
+    setInspectorActiveTab('insp-view-gif');
   });
   document.getElementById('insp-spin-toggle').addEventListener('click', (e) => {
     const active = state.inspector3D?.toggleAutoRotate();
     e.target.textContent = active ? 'Pause Spin' : 'Resume Spin';
   });
 
-  document.getElementById('inspector-add-btn').addEventListener('click', () => {
-    addToCart(state.inspectorProduct, state.inspectorSize, state.inspectorColor);
-    closeInspector();
+  document.getElementById('inspector-add-btn').addEventListener('click', (e) => {
+    const btn = e.currentTarget;
+    btn.textContent = 'ADDING...';
+    btn.disabled = true;
+    setTimeout(() => {
+      addToCart(state.inspectorProduct, state.inspectorSize, state.inspectorColor, btn);
+      btn.textContent = 'ADD TO BAG';
+      btn.disabled = false;
+      closeInspector();
+    }, 320);
   });
 
   // Bag Drawer & Checkout

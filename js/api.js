@@ -6,7 +6,7 @@ import { getSupabase } from './supabase.js';
 import { DEFAULT_STORE_DATA } from './store-data.js';
 import { readFileAsDataUrl, slugify } from './utils.js';
 
-const LOCAL_DB_KEY = 'sylphor_local_store_v1';
+const LOCAL_DB_KEY = 'sylphor_local_store_v2';
 const LOCAL_ADMIN_KEY = 'sylphor_preview_admin_v1';
 
 function clone(obj) {
@@ -109,6 +109,7 @@ export async function getStoreBootstrap({ includeDrafts = false } = {}) {
           ...p,
           front_image_url: p.front_image_url || fallback?.front_image_url || '',
           back_image_url: p.back_image_url || fallback?.back_image_url || '',
+          spin_gif_url: p.spin_gif_url || fallback?.spin_gif_url || '',
           colors: Array.isArray(p.colors) ? p.colors : [],
           sizes: Array.isArray(p.sizes) ? p.sizes : ['S', 'M', 'L']
         };

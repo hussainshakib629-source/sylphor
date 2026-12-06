@@ -371,3 +371,29 @@ th {
   .admin-sidebar.is-open { transform: translateX(0); }
   .mobile-sidebar-toggle { display: inline-flex; }
 }
+
+@media (max-width: 600px) {
+  .admin-topbar {
+    padding: 0.75rem 0.9rem;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+  .admin-content {
+    padding: 0.9rem;
+    gap: 1rem;
+  }
+  .admin-card {
+    padding: 0.95rem;
+  }
+  .kpi-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.7rem;
+  }
+  .kpi-val {
+    font-size: 1.4rem;
+  }
+  .edit-drawer-body,
+  .edit-drawer-head {
+    padding: 0.95rem;
+  }
+}

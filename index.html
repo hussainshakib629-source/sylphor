@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/sylphor.css?v=1">
+  <link rel="stylesheet" href="./css/sylphor.css?v=2">
 </head>
 <body>
   <!-- Customizable Announcement Bar -->
@@ -20,7 +20,7 @@
   <!-- Customizable Header -->
   <header class="site-header is-sticky" id="site-header">
     <div class="container header-inner">
-      <div style="display:flex;align-items:center;gap:0.75rem;">
+      <div class="header-left">
         <button class="mobile-menu-btn" id="mobile-menu-btn" type="button" aria-label="Toggle menu">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
@@ -37,15 +37,18 @@
       </a>
 
       <div class="header-actions">
-        <button class="icon-btn" id="search-toggle-btn" type="button" aria-label="Search garments">
+        <button class="icon-btn icon-btn--search" id="search-toggle-btn" type="button" aria-label="Search garments">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
           </svg>
-          <span>Search</span>
+          <span class="hide-on-xs">Search</span>
         </button>
-        <a class="icon-btn" href="./admin/index.html" title="Admin Studio">Admin</a>
-        <button class="icon-btn" id="bag-open-btn" type="button">
-          <span id="header-bag-label">BAG</span>
+        <a class="icon-btn hide-on-sm" href="./admin/index.html" title="Admin Studio">Admin</a>
+        <button class="icon-btn" id="bag-open-btn" type="button" aria-label="Open shopping bag">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M6 8h12l1 12H5L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>
+          </svg>
+          <span id="header-bag-label" class="hide-on-xs">BAG</span>
           <span class="bag-count-pill" id="bag-count-pill">0</span>
         </button>
       </div>
@@ -57,40 +60,41 @@
 
     <div class="search-bar-wrap" id="search-bar-wrap">
       <div class="container search-bar-inner">
-        <input class="search-input" id="store-search-input" type="search" placeholder="Search coats, hoodies, silk dresses, trousers...">
+        <input class="search-input" id="store-search-input" type="search" placeholder="Search coats, hoodies, silk dresses, tees...">
         <button class="btn btn-outline btn-sm" id="search-clear-btn" type="button">Close</button>
       </div>
     </div>
   </header>
 
-  <!-- Hanging White Shopping Bag Drop Animation -->
+  <!-- Video 1 Signature Hanging Shopping Bag & Flying Garment Animation Layer -->
   <div class="bag-drop-stage" id="bag-drop-stage" aria-hidden="true">
-    <img src="./assets/images/shopping-bag.svg" alt="SYLPHOR Shopping Bag">
+    <img id="bag-drop-img" src="./assets/images/sylphor-bag.png" alt="SYLPHOR Shopping Bag">
   </div>
+  <div class="flying-garment-layer" id="flying-garment-layer" aria-hidden="true"></div>
 
   <main id="top">
-    <!-- SECTION 1: HERO & LOOKBOOK SPLIT SCREEN -->
-    <section id="lookbook" class="container">
+    <!-- SECTION 1: EDITORIAL LOOKBOOK & COMPLETE THE LOOK (Video 1 Style) -->
+    <section id="lookbook" class="container lookbook-section">
       <div class="hero-intro-band">
-        <div>
-          <p class="eyebrow" id="hero-badge">LOOKBOOK 01 — WINTER ATELIER</p>
+        <div class="hero-intro-copy">
+          <p class="eyebrow" id="hero-badge">COLLECTION 2027 · LOOKBOOK</p>
           <h1 class="hero-headline" id="hero-title">Architectural Silhouettes in Motion.</h1>
           <p class="section-sub" id="hero-subtitle"></p>
-          <div class="hero-cta-group">
-            <a class="btn btn-primary" href="#the-rail" id="hero-cta-primary">ENTER 3D RAIL</a>
-            <a class="btn btn-outline" href="#collection" id="hero-cta-secondary">VIEW COLLECTION</a>
-          </div>
+        </div>
+        <div class="hero-cta-group">
+          <a class="btn btn-primary" href="#the-rail" id="hero-cta-primary">ENTER 3D RAIL</a>
+          <a class="btn btn-outline" href="#collection" id="hero-cta-secondary">VIEW COLLECTION</a>
         </div>
       </div>
 
       <div class="lookbook-split">
         <div class="lookbook-frame">
-          <img class="lookbook-media" id="lookbook-image" src="" alt="SYLPHOR Lookbook">
+          <img class="lookbook-media" id="lookbook-image" src="./assets/images/lookbook-1.jpg" alt="SYLPHOR Lookbook">
           <div class="lookbook-overlay">
             <div>
-              <div class="lookbook-season" id="lookbook-season">WINTER ARCHIVE 26</div>
+              <div class="lookbook-season" id="lookbook-season">WINTER ARCHIVE 27</div>
               <h2 class="lookbook-title" id="lookbook-title">Look 01 — Monolith Tailoring</h2>
-              <p style="margin:0;font-size:0.84rem;opacity:0.88;max-width:390px;" id="lookbook-subtitle"></p>
+              <p class="lookbook-sub" id="lookbook-subtitle"></p>
               <div class="lookbook-dots" id="lookbook-dots"></div>
             </div>
             <button class="btn btn-crimson" id="lookbook-next-btn" type="button">NEXT</button>
@@ -100,20 +104,27 @@
         <div class="complete-look-panel">
           <div class="complete-look-header">
             <h2>COMPLETE THE LOOK</h2>
-            <span style="font-size:0.74rem;letter-spacing:0.12em;color:var(--text-muted);" id="lookbook-counter">01 / 03</span>
+            <span class="look-counter" id="lookbook-counter">01 / 03</span>
           </div>
           <div class="look-cards-list" id="look-cards-list"></div>
+          <div class="complete-look-footer">
+            <div>
+              <span class="complete-total-label">COMPLETE THIS LOOK</span>
+              <strong class="complete-total-val" id="complete-look-total">$1,770</strong>
+            </div>
+            <button class="btn btn-primary btn-sm" id="complete-look-add-all" type="button">ADD ALL</button>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- SECTION 2: THE RAIL (INTERACTIVE 3D WARDROBE) -->
+    <!-- SECTION 2: THE RAIL (INTERACTIVE STUDIO HANGING WARDROBE) -->
     <section id="the-rail" class="section-block section-block--canvas">
       <div class="container">
         <div class="section-head">
           <div>
-            <p class="eyebrow">INTERACTIVE WEBGL STUDIO</p>
-            <h2 class="section-title" id="rail-title">THE RAIL — 3D WARDROBE</h2>
+            <p class="eyebrow">INTERACTIVE 3D STUDIO</p>
+            <h2 class="section-title" id="rail-title">The Rail</h2>
             <p class="section-sub" id="rail-subtitle"></p>
           </div>
           <div class="rail-filters" id="rail-filters"></div>
@@ -122,15 +133,15 @@
         <div class="rail-stage-card">
           <button class="rail-nav-arrow rail-nav-arrow--prev" id="rail-prev-btn" type="button" aria-label="Previous garment">&#8592;</button>
           <button class="rail-nav-arrow rail-nav-arrow--next" id="rail-next-btn" type="button" aria-label="Next garment">&#8594;</button>
-          <canvas id="wardrobe-rail-canvas"></canvas>
-          <button class="rail-view-badge" id="rail-view-badge" type="button">VIEW</button>
+
+          <div id="wardrobe-rail-stage" class="rail-studio-stage"></div>
 
           <div class="rail-focus-bar">
             <div class="rail-focus-meta">
               <h3 id="rail-focus-name">Sylphor Double-Breasted Wool Coat</h3>
               <p id="rail-focus-desc">Outerwear · $890</p>
             </div>
-            <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+            <div class="rail-focus-actions">
               <button class="btn btn-outline btn-sm" id="rail-inspect-btn" type="button">360° Inspect</button>
               <button class="btn btn-primary btn-sm" id="rail-quick-add-btn" type="button">Quick Add</button>
             </div>
@@ -157,7 +168,7 @@
     <section id="atelier" class="section-block section-block--canvas">
       <div class="container atelier-grid">
         <div class="atelier-media">
-          <img id="atelier-image" src="" alt="SYLPHOR Atelier">
+          <img id="atelier-image" src="./assets/images/lookbook-1.jpg" alt="SYLPHOR Atelier">
         </div>
         <div class="atelier-copy">
           <p class="eyebrow" id="atelier-badge">THE MAISON</p>
@@ -215,18 +226,18 @@
       <button class="inspector-close" id="inspector-close-btn" type="button" aria-label="Close Inspector">&times;</button>
 
       <div class="inspector-stage">
-        <div>
-          <p class="eyebrow" style="margin-bottom:0.25rem;" id="inspector-heading">3D GARMENT INSPECTOR</p>
+        <div class="inspector-stage-top">
+          <p class="eyebrow" style="margin:0;" id="inspector-heading">3D GARMENT INSPECTOR</p>
         </div>
         <canvas id="inspector-3d-canvas"></canvas>
         <div class="inspector-gif-stage" id="inspector-gif-stage"></div>
 
         <div class="inspector-controls">
-          <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
-            <button class="btn btn-outline btn-sm" id="insp-view-3d" type="button">360° 3D</button>
+          <div class="inspector-tabs">
+            <button class="btn btn-outline btn-sm is-active" id="insp-view-3d" type="button">360° 3D</button>
             <button class="btn btn-outline btn-sm" id="insp-view-front" type="button">Front</button>
             <button class="btn btn-outline btn-sm" id="insp-view-back" type="button">Back</button>
-            <button class="btn btn-outline btn-sm" id="insp-view-gif" type="button" style="display:none;">360° GIF / Video</button>
+            <button class="btn btn-outline btn-sm" id="insp-view-gif" type="button" style="display:none;">360° GIF</button>
           </div>
           <button class="btn btn-outline btn-sm" id="insp-spin-toggle" type="button">Pause Spin</button>
         </div>
@@ -235,30 +246,28 @@
       <div class="inspector-card">
         <div>
           <div class="product-card-cat" id="inspector-category">OUTERWEAR</div>
-          <h2 id="inspector-product-name" style="font-family:var(--font-serif);font-size:2rem;margin:0.2rem 0;">Sylphor Wool Coat</h2>
-          <div style="display:flex;align-items:baseline;gap:0.7rem;">
-            <span id="inspector-price" style="font-size:1.25rem;font-weight:700;">$890</span>
-            <span id="inspector-compare-price" style="font-size:0.9rem;color:var(--text-muted);text-decoration:line-through;"></span>
+          <h2 id="inspector-product-name" class="inspector-title">Sylphor Wool Coat</h2>
+          <div class="inspector-price-row">
+            <span id="inspector-price" class="inspector-price">$890</span>
+            <span id="inspector-compare-price" class="inspector-compare"></span>
           </div>
         </div>
 
-        <p id="inspector-desc" style="font-size:0.9rem;color:var(--text-muted);margin:0;"></p>
+        <p id="inspector-desc" class="inspector-desc"></p>
 
         <div>
-          <div style="font-size:0.72rem;font-weight:600;letter-spacing:0.14em;text-transform:uppercase;margin-bottom:0.45rem;">
-            Color — <span id="inspector-color-name">Camel Taupe</span>
+          <div class="inspector-label">
+            COLOR — <span id="inspector-color-name">Camel Taupe</span>
           </div>
-          <div style="display:flex;gap:0.55rem;" id="inspector-swatches"></div>
+          <div class="inspector-swatch-row" id="inspector-swatches"></div>
         </div>
 
         <div>
-          <div style="font-size:0.72rem;font-weight:600;letter-spacing:0.14em;text-transform:uppercase;margin-bottom:0.45rem;">
-            Size
-          </div>
+          <div class="inspector-label">SIZE</div>
           <div class="size-pills-row" id="inspector-sizes"></div>
         </div>
 
-        <div style="font-size:0.8rem;color:var(--text-muted);border-top:1px solid var(--border-color);padding-top:0.75rem;" id="inspector-fabric"></div>
+        <div class="inspector-fabric" id="inspector-fabric"></div>
 
         <button class="btn btn-primary" id="inspector-add-btn" type="button" style="width:100%;margin-top:auto;">
           ADD TO BAG
@@ -315,6 +324,6 @@
     </aside>
   </div>
 
-  <script type="module" src="./js/app.js"></script>
+  <script type="module" src="./js/app.js?v=2"></script>
 </body>
 </html>

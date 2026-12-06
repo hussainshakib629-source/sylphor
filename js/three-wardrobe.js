@@ -1,247 +1,140 @@
 /**
- * SYLPHOR — Three.js (WebGL) 3D Wardrobe Rail & 360° Garment Inspector
- * Features:
- *  - Brushed steel rail + wooden hangers + metallic hooks
- *  - Sculpted 3D garments (coat, hoodie, sweater, shirt, dress, trousers, tee)
- *  - Real-time damped pendulum sway physics on scroll/drag/swipe
- *  - Front/Back image texture mapping + real-time color swatch tinting
- *  - Optional 360° GIF / Video / .GLB model support in Inspector
+ * SYLPHOR — Studio Physics Wardrobe Rail & 360° Photorealistic Garment Inspector
+ * Combines Video 1 (MANTO blur focus + VIEW pill), Video 2 (pendulum sway physics +
+ * instant fabric color switching + 360° front/back drag), and Video 3 (brushed steel
+ * wardrobe rail + clean focus scaling) with full PC & Mobile touch support.
  */
 
-let threePromise = null;
-
-async function loadThree() {
-  if (!threePromise) {
-    threePromise = import('https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js');
-  }
-  return threePromise;
+function parseHexRgb(hex) {
+  const clean = String(hex || '#141414').replace('#', '').trim();
+  const full =
+    clean.length === 3
+      ? clean
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : clean.padEnd(6, '0').slice(0, 6);
+  const n = parseInt(full, 16);
+  return {
+    r: (n >> 16) & 255,
+    g: (n >> 8) & 255,
+    b: n & 255
+  };
 }
 
-function createClothTexture(THREE, imageUrl, fallbackHex) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = fallbackHex || '#9E8770';
-  ctx.fillRect(0, 0, 256, 256);
-
-  // Subtle woven fabric micro-grain
-  for (let i = 0; i < 1600; i += 1) {
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.04)';
-    ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
-  }
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-
-  if (imageUrl && !imageUrl.startsWith('data:image/svg')) {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      ctx.clearRect(0, 0, 256, 256);
-      ctx.drawImage(img, 0, 0, 256, 256);
-      tex.needsUpdate = true;
-    };
-    img.src = imageUrl;
-  }
-  return tex;
+function rgbDist(a, b) {
+  return Math.sqrt((a.r - b.r) ** 2 + (a.g - b.g) ** 2 + (a.b - b.b) ** 2);
 }
 
-function buildWoodenHanger(THREE, hookMat, woodMat) {
-  const hanger = new THREE.Group();
+/**
+ * Smart luminance-preserving fabric recolorizer:
+ * Keeps wooden hanger, metallic hook, dark buttons & back prints intact while
+ * smoothly shifting garment fabric color to match the selected swatch.
+ */
+function buildTintedCanvas(img, targetHex, defaultHex) {
+  const w = img.naturalWidth || img.width || 460;
+  const h = img.naturalHeight || img.height || 520;
+  const off = document.createElement('canvas');
+  off.width = w;
+  off.height = h;
+  const ctx = off.getContext('2d');
+  ctx.drawImage(img, 0, 0, w, h);
 
-  // Metal Hook
-  const hookGeo = new THREE.TorusGeometry(0.11, 0.018, 10, 24, Math.PI * 1.45);
-  const hook = new THREE.Mesh(hookGeo, hookMat);
-  hook.position.set(0, 0.14, 0);
-  hook.rotation.z = Math.PI * 0.2;
-  hanger.add(hook);
-
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.12, 8), hookMat);
-  stem.position.set(0, 0.03, 0);
-  hanger.add(stem);
-
-  // Sculpted wooden shoulder wings
-  const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.055, 0.045), woodMat);
-  leftArm.position.set(-0.24, -0.08, 0);
-  leftArm.rotation.z = 0.28;
-  hanger.add(leftArm);
-
-  const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.055, 0.045), woodMat);
-  rightArm.position.set(0.24, -0.08, 0);
-  rightArm.rotation.z = -0.28;
-  hanger.add(rightArm);
-
-  return hanger;
-}
-
-export function buildGarmentMesh(THREE, product, colorHex) {
-  const root = new THREE.Group();
-  const baseHex = colorHex || product?.colors?.[0]?.hex || '#9E8770';
-  const isSilk = product?.garment_type === 'dress';
-
-  const clothMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(baseHex),
-    roughness: isSilk ? 0.28 : 0.78,
-    metalness: isSilk ? 0.12 : 0.02
-  });
-
-  const trimMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#141414'),
-    roughness: 0.55,
-    metalness: 0.1
-  });
-
-  // Optional front/back art plane for uploaded real garment photos
-  const hasRealPhoto =
-    product?.front_image_url && !product.front_image_url.startsWith('data:image/svg');
-  if (hasRealPhoto) {
-    const frontTex = createClothTexture(THREE, product.front_image_url, baseHex);
-    const backTex = createClothTexture(
-      THREE,
-      product.back_image_url || product.front_image_url,
-      baseHex
-    );
-    const frontPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.18, 1.56),
-      new THREE.MeshStandardMaterial({ map: frontTex, transparent: true, roughness: 0.65 })
-    );
-    frontPlane.position.set(0, -0.92, 0.14);
-    root.add(frontPlane);
-
-    const backPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.18, 1.56),
-      new THREE.MeshStandardMaterial({ map: backTex, transparent: true, roughness: 0.65 })
-    );
-    backPlane.position.set(0, -0.92, -0.14);
-    backPlane.rotation.y = Math.PI;
-    root.add(backPlane);
+  if (!targetHex || !defaultHex || targetHex.toLowerCase() === defaultHex.toLowerCase()) {
+    return off;
   }
 
-  const type = product?.garment_type || 'coat';
-
-  if (type === 'trousers') {
-    const waist = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.2, 0.22), clothMat);
-    waist.position.set(0, -0.25, 0);
-    root.add(waist);
-
-    const leftLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.19, 1.38, 16), clothMat);
-    leftLeg.scale.set(1, 1, 0.6);
-    leftLeg.position.set(-0.2, -1.0, 0);
-    leftLeg.rotation.z = -0.025;
-    root.add(leftLeg);
-
-    const rightLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.19, 1.38, 16), clothMat);
-    rightLeg.scale.set(1, 1, 0.6);
-    rightLeg.position.set(0.2, -1.0, 0);
-    rightLeg.rotation.z = 0.025;
-    root.add(rightLeg);
-    return { root, clothMat };
+  let imgData;
+  try {
+    imgData = ctx.getImageData(0, 0, w, h);
+  } catch {
+    // Cross-origin image without CORS headers: return untouched image safely
+    return off;
   }
 
-  if (type === 'dress') {
-    const bodice = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.28, 0.56, 20), clothMat);
-    bodice.scale.set(1.1, 1, 0.58);
-    bodice.position.set(0, -0.48, 0);
-    root.add(bodice);
+  const data = imgData.data;
+  const tgt = parseHexRgb(targetHex);
+  const def = parseHexRgb(defaultHex);
+  const defLum = Math.max(28, 0.299 * def.r + 0.587 * def.g + 0.114 * def.b);
+  const tgtLum = 0.299 * tgt.r + 0.587 * tgt.g + 0.114 * tgt.b;
+  const isLightDefault = defLum > 190;
+  const isDarkDefault = defLum < 52;
 
-    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.52, 1.12, 24), clothMat);
-    skirt.scale.set(1.08, 1, 0.62);
-    skirt.position.set(0, -1.3, 0);
-    root.add(skirt);
+  for (let y = 0; y < h; y += 1) {
+    const ny = y / h;
+    for (let x = 0; x < w; x += 1) {
+      const idx = (y * w + x) * 4;
+      const a = data[idx + 3];
+      if (a < 12) continue;
 
-    const strapL = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.26, 8), clothMat);
-    strapL.position.set(-0.21, -0.14, 0);
-    root.add(strapL);
-    const strapR = strapL.clone();
-    strapR.position.set(0.21, -0.14, 0);
-    root.add(strapR);
-    return { root, clothMat };
-  }
+      const r = data[idx];
+      const g = data[idx + 1];
+      const b = data[idx + 2];
+      const nx = x / w;
 
-  // Upper body garments: coat, hoodie, sweater, shirt, tee
-  const torsoHeight = type === 'coat' ? 1.56 : 1.18;
-  const torsoTop = type === 'coat' ? 0.46 : 0.44;
-  const torsoBottom = type === 'coat' ? 0.52 : 0.42;
+      // Preserve wooden hanger & metallic hook in upper center zone
+      const inHangerRegion = ny < 0.22 && Math.abs(nx - 0.5) < 0.19;
+      if (inHangerRegion) {
+        const isWarmWood = r > g + 8 && g > b + 6 && r > 125 && ny > 0.08;
+        const isChromeHook = ny < 0.11 && Math.abs(r - g) < 16 && Math.abs(g - b) < 16;
+        if (isWarmWood || isChromeHook) continue;
+      }
 
-  const torso = new THREE.Mesh(
-    new THREE.CylinderGeometry(torsoTop, torsoBottom, torsoHeight, 22),
-    clothMat
-  );
-  torso.scale.set(1.06, 1, 0.52);
-  torso.position.set(0, -0.14 - torsoHeight / 2, 0);
-  torso.castShadow = true;
-  root.add(torso);
+      const pxLum = 0.299 * r + 0.587 * g + 0.114 * b;
 
-  // Sleeves
-  const sleeveLen = type === 'tee' ? 0.36 : 0.88;
-  const sleeveL = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.14, type === 'coat' ? 0.13 : 0.11, sleeveLen, 14),
-    clothMat
-  );
-  sleeveL.position.set(-0.56, -0.24 - sleeveLen * 0.36, 0);
-  sleeveL.rotation.z = -0.34;
-  sleeveL.castShadow = true;
-  root.add(sleeveL);
+      // Keep crisp dark prints (e.g. SYLPHOR 27) & horn buttons untouched on lighter garments
+      if (!isDarkDefault && pxLum < 42 && rgbDist({ r, g, b }, def) > 45) {
+        continue;
+      }
 
-  const sleeveR = sleeveL.clone();
-  sleeveR.position.set(0.56, -0.24 - sleeveLen * 0.36, 0);
-  sleeveR.rotation.z = 0.34;
-  root.add(sleeveR);
+      // Compute relative fabric fold shading
+      let shade = pxLum / defLum;
+      if (isDarkDefault) {
+        // Lift dark fabric shadows gently when recoloring to a brighter swatch
+        shade = 0.55 + Math.min(1.5, pxLum / Math.max(24, defLum)) * 0.45;
+      } else if (isLightDefault && tgtLum < 90) {
+        shade = Math.pow(Math.min(1.18, pxLum / 235), 1.35);
+      } else {
+        shade = Math.max(0.25, Math.min(1.42, shade));
+      }
 
-  // Collar / Hood / Buttons
-  if (type === 'hoodie') {
-    const hood = new THREE.Mesh(
-      new THREE.SphereGeometry(0.27, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.65),
-      clothMat
-    );
-    hood.position.set(0, -0.05, -0.06);
-    hood.rotation.x = -0.35;
-    root.add(hood);
+      // Highlight compression so bright folds stay natural on dark colors
+      const nr = Math.min(255, Math.max(0, Math.round(tgt.r * shade + (shade > 1.08 ? (shade - 1.08) * 90 : 0))));
+      const ng = Math.min(255, Math.max(0, Math.round(tgt.g * shade + (shade > 1.08 ? (shade - 1.08) * 90 : 0))));
+      const nb = Math.min(255, Math.max(0, Math.round(tgt.b * shade + (shade > 1.08 ? (shade - 1.08) * 90 : 0))));
 
-    const cordL = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.28, 6), trimMat);
-    cordL.position.set(-0.08, -0.35, 0.25);
-    root.add(cordL);
-    const cordR = cordL.clone();
-    cordR.position.set(0.08, -0.35, 0.25);
-    root.add(cordR);
-  } else if (type === 'coat') {
-    for (let i = 0; i < 3; i += 1) {
-      const btnL = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.02, 10), trimMat);
-      btnL.rotation.x = Math.PI / 2;
-      btnL.position.set(-0.1, -0.58 - i * 0.24, 0.25);
-      root.add(btnL);
-
-      const btnR = btnL.clone();
-      btnR.position.set(0.1, -0.58 - i * 0.24, 0.25);
-      root.add(btnR);
+      data[idx] = nr;
+      data[idx + 1] = ng;
+      data[idx + 2] = nb;
     }
-  } else if (type === 'shirt') {
-    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.032, 8, 20), clothMat);
-    collar.rotation.x = Math.PI / 2;
-    collar.position.set(0, -0.14, 0);
-    root.add(collar);
   }
 
-  return { root, clothMat };
+  ctx.putImageData(imgData, 0, 0);
+  return off;
 }
 
 // =============================================================================
-// 1. THE RAIL — Interactive 3D Wardrobe Studio
+// 1. THE RAIL — Interactive Studio Hanging Rack with Pendulum Physics
 // =============================================================================
 export class WardrobeRail3D {
-  constructor({ canvas, products = [], onFocusChange, onSelectProduct }) {
-    this.canvas = canvas;
+  constructor({ canvas, stage, products = [], badgeLabel = 'VIEW', onFocusChange, onSelectProduct }) {
+    this.mountEl = stage || canvas;
     this.products = products;
+    this.badgeLabel = badgeLabel;
     this.onFocusChange = onFocusChange;
     this.onSelectProduct = onSelectProduct;
-    this.spacing = 1.95;
+
+    this.items = [];
     this.scrollOffset = 0;
     this.targetOffset = 0;
-    this.velocity = 0;
+    this.lastScrollOffset = 0;
     this.focusedIndex = 0;
-    this.hangers = [];
+    this.itemSpacing = 228;
+
     this.isDragging = false;
+    this.dragLocked = null; // 'h' | 'v' | null
+    this.startX = 0;
+    this.startY = 0;
     this.lastX = 0;
     this.dragDist = 0;
     this.rafId = null;
@@ -249,100 +142,87 @@ export class WardrobeRail3D {
   }
 
   async init() {
-    const THREE = await loadThree();
-    if (this.disposed) return;
-    this.THREE = THREE;
+    if (!this.mountEl) return;
 
-    const width = this.canvas.clientWidth || 900;
-    const height = this.canvas.clientHeight || 440;
+    // Replace legacy <canvas> if passed, or mount cleanly inside stage container
+    if (this.mountEl.tagName === 'CANVAS') {
+      const container = document.createElement('div');
+      container.id = this.mountEl.id || 'wardrobe-rail-stage';
+      container.className = 'rail-studio-stage';
+      this.mountEl.replaceWith(container);
+      this.mountEl = container;
+    } else {
+      this.mountEl.classList.add('rail-studio-stage');
+    }
 
-    this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color('#F6F5F2');
-    this.scene.fog = new THREE.Fog('#F6F5F2', 8.5, 16);
+    this.mountEl.innerHTML = `
+      <div class="rail-wall-glow"></div>
+      <div class="steel-rail-assembly">
+        <div class="rail-bracket rail-bracket--left"></div>
+        <div class="steel-rail-rod"></div>
+        <div class="rail-bracket rail-bracket--right"></div>
+      </div>
+      <div class="rail-track" id="rail-items-track"></div>
+      <div class="rail-floor-line"></div>
+    `;
+    this.trackEl = this.mountEl.querySelector('#rail-items-track');
 
-    this.camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 40);
-    this.camera.position.set(0, 0.25, 6.2);
-
-    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: false });
-    this.renderer.setSize(width, height, false);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    this.renderer.shadowMap.enabled = true;
-
-    // Gallery Studio Lighting
-    this.scene.add(new THREE.AmbientLight('#FFFFFF', 1.15));
-
-    const keyLight = new THREE.DirectionalLight('#FFFDF9', 1.35);
-    keyLight.position.set(2.5, 5, 5);
-    keyLight.castShadow = true;
-    this.scene.add(keyLight);
-
-    const fillLight = new THREE.DirectionalLight('#EAE7E1', 0.7);
-    fillLight.position.set(-4, 1, 3);
-    this.scene.add(fillLight);
-
-    // Brushed Steel Wardrobe Rail Bar
-    const steelMat = new THREE.MeshStandardMaterial({
-      color: '#C9C6BE',
-      metalness: 0.88,
-      roughness: 0.22
-    });
-    const railBar = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 36, 20), steelMat);
-    railBar.rotation.z = Math.PI / 2;
-    railBar.position.set(0, 1.35, 0);
-    this.scene.add(railBar);
-
-    // Subtle Studio Floor Shadow Plane
-    const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(36, 8),
-      new THREE.ShadowMaterial({ opacity: 0.08 })
-    );
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.set(0, -1.25, 0);
-    floor.receiveShadow = true;
-    this.scene.add(floor);
-
-    this.railGroup = new THREE.Group();
-    this.scene.add(this.railGroup);
-
+    this.updateResponsiveMetrics();
     this.populateProducts(this.products);
     this.bindEvents();
     this.animate();
   }
 
+  updateResponsiveMetrics() {
+    const w = this.mountEl?.clientWidth || window.innerWidth || 960;
+    this.itemSpacing = w < 560 ? 172 : w < 900 ? 204 : 236;
+  }
+
+  setBlurred(blurred) {
+    if (!this.mountEl) return;
+    this.mountEl.classList.toggle('is-blurred', Boolean(blurred));
+  }
+
   populateProducts(products) {
-    if (!this.THREE || !this.railGroup) return;
-    const THREE = this.THREE;
-    while (this.railGroup.children.length) {
-      this.railGroup.remove(this.railGroup.children[0]);
+    if (!this.trackEl) return;
+    this.products = products || [];
+    this.trackEl.innerHTML = '';
+    this.items = [];
+
+    if (!this.products.length) {
+      this.onFocusChange?.(null, -1);
+      return;
     }
-    this.hangers = [];
-    this.products = products;
 
-    const hookMat = new THREE.MeshStandardMaterial({
-      color: '#B8B5AD',
-      metalness: 0.9,
-      roughness: 0.2
-    });
-    const woodMat = new THREE.MeshStandardMaterial({
-      color: '#9C7A58',
-      roughness: 0.55,
-      metalness: 0.05
-    });
+    this.products.forEach((product, idx) => {
+      const el = document.createElement('div');
+      el.className = 'rail-garment-slot';
+      el.dataset.idx = String(idx);
 
-    products.forEach((product, idx) => {
-      const pivot = new THREE.Group();
-      pivot.position.set(idx * this.spacing, 1.15, 0);
+      const imgSrc = product.front_image_url || `./assets/images/${product.garment_type || 'coat'}-front.png`;
+      el.innerHTML = `
+        <div class="rail-garment-swing">
+          <img class="rail-garment-img" src="${imgSrc}" alt="${product.name || 'Garment'}" draggable="false">
+          <button class="rail-slot-view-pill" type="button">${this.badgeLabel || 'VIEW'}</button>
+        </div>
+        <div class="rail-slot-shadow"></div>
+      `;
 
-      const hanger = buildWoodenHanger(THREE, hookMat, woodMat);
-      pivot.add(hanger);
+      el.addEventListener('click', (e) => {
+        if (this.dragDist > 8) return;
+        e.stopPropagation();
+        if (this.focusedIndex !== idx) {
+          this.scrollToIndex(idx);
+          return;
+        }
+        this.onSelectProduct?.(this.products[idx]);
+      });
 
-      const { root } = buildGarmentMesh(THREE, product, product.colors?.[0]?.hex);
-      root.position.set(0, -0.04, 0);
-      pivot.add(root);
-
-      this.railGroup.add(pivot);
-      this.hangers.push({
-        pivot,
+      this.trackEl.appendChild(el);
+      this.items.push({
+        el,
+        swingEl: el.querySelector('.rail-garment-swing'),
+        shadowEl: el.querySelector('.rail-slot-shadow'),
         product,
         index: idx,
         angle: 0,
@@ -350,23 +230,20 @@ export class WardrobeRail3D {
       });
     });
 
-    const startIdx = Math.min(Math.floor(products.length / 2), Math.max(0, products.length - 1));
+    const startIdx = Math.min(Math.floor(this.products.length / 2), Math.max(0, this.products.length - 1));
     this.scrollToIndex(startIdx, true);
   }
 
   scrollToIndex(idx, instant = false) {
     if (!this.products.length) return;
     const clamped = Math.max(0, Math.min(this.products.length - 1, idx));
-    this.targetOffset = clamped * this.spacing;
+    this.targetOffset = clamped * this.itemSpacing;
     if (instant) {
       this.scrollOffset = this.targetOffset;
+      this.lastScrollOffset = this.targetOffset;
     }
-    if (this.focusedIndex !== clamped) {
-      this.focusedIndex = clamped;
-      this.onFocusChange?.(this.products[clamped], clamped);
-    } else {
-      this.onFocusChange?.(this.products[clamped], clamped);
-    }
+    this.focusedIndex = clamped;
+    this.onFocusChange?.(this.products[clamped], clamped);
   }
 
   step(delta) {
@@ -375,41 +252,82 @@ export class WardrobeRail3D {
 
   bindEvents() {
     this.onPointerDown = (e) => {
+      if (e.target.closest('button.rail-nav-arrow')) return;
       this.isDragging = true;
+      this.dragLocked = e.pointerType === 'mouse' ? 'h' : null;
       this.dragDist = 0;
-      this.lastX = e.clientX ?? e.touches?.[0]?.clientX ?? 0;
+      this.startX = e.clientX;
+      this.startY = e.clientY;
+      this.lastX = e.clientX;
     };
+
     this.onPointerMove = (e) => {
       if (!this.isDragging) return;
-      const x = e.clientX ?? e.touches?.[0]?.clientX ?? 0;
-      const dx = x - this.lastX;
-      this.lastX = x;
+      const dxTotal = e.clientX - this.startX;
+      const dyTotal = e.clientY - this.startY;
+
+      if (!this.dragLocked && (Math.abs(dxTotal) > 7 || Math.abs(dyTotal) > 7)) {
+        this.dragLocked = Math.abs(dxTotal) >= Math.abs(dyTotal) ? 'h' : 'v';
+      }
+      if (this.dragLocked !== 'h') return;
+
+      const dx = e.clientX - this.lastX;
+      this.lastX = e.clientX;
       this.dragDist += Math.abs(dx);
-      const maxOffset = Math.max(0, (this.products.length - 1) * this.spacing);
-      this.targetOffset = Math.max(-0.4, Math.min(maxOffset + 0.4, this.targetOffset - dx * 0.012));
+
+      const maxOffset = Math.max(0, (this.products.length - 1) * this.itemSpacing);
+      this.targetOffset = Math.max(-44, Math.min(maxOffset + 44, this.targetOffset - dx * 1.12));
+
+      const nearest = Math.max(
+        0,
+        Math.min(this.products.length - 1, Math.round(this.targetOffset / this.itemSpacing))
+      );
+      if (nearest !== this.focusedIndex) {
+        this.focusedIndex = nearest;
+        this.onFocusChange?.(this.products[nearest], nearest);
+      }
     };
+
     this.onPointerUp = () => {
       if (!this.isDragging) return;
       this.isDragging = false;
-      if (this.dragDist < 7 && this.products[this.focusedIndex]) {
-        this.onSelectProduct?.(this.products[this.focusedIndex]);
-        return;
-      }
-      const nearest = Math.round(this.targetOffset / this.spacing);
+      this.dragLocked = null;
+      const nearest = Math.max(
+        0,
+        Math.min(this.products.length - 1, Math.round(this.targetOffset / this.itemSpacing))
+      );
       this.scrollToIndex(nearest);
     };
-    this.onResize = () => {
-      if (!this.renderer || !this.camera) return;
-      const w = this.canvas.clientWidth || 900;
-      const h = this.canvas.clientHeight || 440;
-      this.camera.aspect = w / h;
-      this.camera.updateProjectionMatrix();
-      this.renderer.setSize(w, h, false);
+
+    this.onWheel = (e) => {
+      // Allow horizontal trackpad scroll without blocking normal vertical page scroll
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey) {
+        e.preventDefault();
+        const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        const maxOffset = Math.max(0, (this.products.length - 1) * this.itemSpacing);
+        this.targetOffset = Math.max(0, Math.min(maxOffset, this.targetOffset + delta * 0.85));
+        const nearest = Math.max(
+          0,
+          Math.min(this.products.length - 1, Math.round(this.targetOffset / this.itemSpacing))
+        );
+        if (nearest !== this.focusedIndex) {
+          this.focusedIndex = nearest;
+          this.onFocusChange?.(this.products[nearest], nearest);
+        }
+      }
     };
 
-    this.canvas.addEventListener('pointerdown', this.onPointerDown);
+    this.onResize = () => {
+      const prevIdx = this.focusedIndex;
+      this.updateResponsiveMetrics();
+      this.scrollToIndex(prevIdx, true);
+    };
+
+    this.mountEl.addEventListener('pointerdown', this.onPointerDown);
     window.addEventListener('pointermove', this.onPointerMove);
     window.addEventListener('pointerup', this.onPointerUp);
+    window.addEventListener('pointercancel', this.onPointerUp);
+    this.mountEl.addEventListener('wheel', this.onWheel, { passive: false });
     window.addEventListener('resize', this.onResize);
   }
 
@@ -417,134 +335,158 @@ export class WardrobeRail3D {
     if (this.disposed) return;
     this.rafId = requestAnimationFrame(() => this.animate());
 
-    const prevOffset = this.scrollOffset;
-    this.scrollOffset += (this.targetOffset - this.scrollOffset) * 0.11;
-    const speed = this.scrollOffset - prevOffset;
+    // Smooth camera/rack follow
+    this.scrollOffset += (this.targetOffset - this.scrollOffset) * 0.14;
+    const rackVel = this.scrollOffset - this.lastScrollOffset;
+    this.lastScrollOffset = this.scrollOffset;
 
-    this.railGroup.position.x = -this.scrollOffset;
+    this.items.forEach((item, idx) => {
+      const relX = idx * this.itemSpacing - this.scrollOffset;
+      const distNorm = Math.abs(relX) / Math.max(1, this.itemSpacing);
+      const isFocused = idx === this.focusedIndex && distNorm < 0.55;
 
-    const nearest = Math.max(
-      0,
-      Math.min(this.products.length - 1, Math.round(this.scrollOffset / this.spacing))
-    );
-    if (nearest !== this.focusedIndex && !this.isDragging) {
-      this.focusedIndex = nearest;
-      this.onFocusChange?.(this.products[nearest], nearest);
-    }
+      // Damped spring pendulum physics (Video 2 Repday style sway)
+      const springK = 0.085;
+      const damping = 0.88;
+      const impulse = -rackVel * 0.095;
+      item.angVel = (item.angVel + impulse - springK * item.angle) * damping;
+      item.angle = Math.max(-14, Math.min(14, item.angle + item.angVel));
 
-    const t = performance.now() * 0.0015;
-    this.hangers.forEach((h, i) => {
-      // Spring-damped pendulum sway driven by rail velocity + subtle ambient air breath
-      const impulse = speed * 1.65;
-      const spring = -0.14 * h.angle;
-      const damping = -0.1 * h.angVel;
-      h.angVel += spring + damping - impulse * 0.16;
-      h.angle = Math.max(-0.32, Math.min(0.32, h.angle + h.angVel));
+      const scale = Math.max(0.8, 1.12 - Math.min(1.5, distNorm) * 0.22);
+      const opacity = Math.max(0.55, 1 - Math.max(0, distNorm - 1.2) * 0.28);
+      const zIdx = Math.round(50 - distNorm * 10);
 
-      const dist = Math.abs(h.index * this.spacing - this.scrollOffset);
-      const focusFactor = Math.max(0, 1 - dist / this.spacing);
+      item.el.style.transform = `translate3d(${relX.toFixed(1)}px, 0, 0) scale(${scale.toFixed(3)})`;
+      item.el.style.opacity = opacity.toFixed(2);
+      item.el.style.zIndex = String(zIdx);
+      item.el.classList.toggle('is-focused', isFocused);
 
-      h.pivot.rotation.z = h.angle + Math.sin(t + i * 0.9) * 0.012;
-      h.pivot.position.z = focusFactor * 0.65;
-      const scale = 0.92 + focusFactor * 0.18;
-      h.pivot.scale.setScalar(scale);
+      item.swingEl.style.transform = `rotate(${item.angle.toFixed(2)}deg)`;
+      item.shadowEl.style.transform = `translateX(${(-item.angle * 1.4).toFixed(1)}px) scaleX(${(0.95 + (isFocused ? 0.12 : 0)).toFixed(2)})`;
     });
-
-    this.renderer.render(this.scene, this.camera);
   }
 
   dispose() {
     this.disposed = true;
     if (this.rafId) cancelAnimationFrame(this.rafId);
-    this.canvas.removeEventListener('pointerdown', this.onPointerDown);
+    this.mountEl?.removeEventListener('pointerdown', this.onPointerDown);
     window.removeEventListener('pointermove', this.onPointerMove);
     window.removeEventListener('pointerup', this.onPointerUp);
+    window.removeEventListener('pointercancel', this.onPointerUp);
+    this.mountEl?.removeEventListener('wheel', this.onWheel);
     window.removeEventListener('resize', this.onResize);
-    this.renderer?.dispose();
   }
 }
 
 // =============================================================================
-// 2. 3D GARMENT INSPECTOR — 360° Interactive Single Garment Studio
+// 2. 3D GARMENT INSPECTOR — Interactive 360° Front/Back Turn + Live Recolor
 // =============================================================================
 export class GarmentInspector3D {
   constructor(canvas) {
     this.canvas = canvas;
-    this.rotY = 0.25;
-    this.targetRotY = 0.25;
-    this.rotX = 0.05;
+    this.ctx = canvas.getContext('2d');
+    this.product = null;
+    this.defaultHex = '#9E8770';
+    this.currentHex = '#9E8770';
+
+    this.frontImg = null;
+    this.backImg = null;
+    this.frontTinted = null;
+    this.backTinted = null;
+    this.tintCache = new Map();
+
+    this.yaw = 0.22; // slight 3D editorial angle on open
+    this.targetYaw = 0.22;
     this.autoRotate = true;
     this.isDragging = false;
     this.lastX = 0;
     this.rafId = null;
     this.disposed = false;
-    this.clothMat = null;
   }
 
   async init() {
-    const THREE = await loadThree();
-    if (this.disposed) return;
-    this.THREE = THREE;
-
-    const w = this.canvas.clientWidth || 480;
-    const h = this.canvas.clientHeight || 420;
-
-    this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color('#F6F5F2');
-
-    this.camera = new THREE.PerspectiveCamera(35, w / h, 0.1, 25);
-    this.camera.position.set(0, -0.35, 4.1);
-
-    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true });
-    this.renderer.setSize(w, h, false);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-
-    this.scene.add(new THREE.AmbientLight('#FFFFFF', 1.25));
-    const key = new THREE.DirectionalLight('#FFFDF8', 1.45);
-    key.position.set(3, 5, 4);
-    this.scene.add(key);
-    const rim = new THREE.DirectionalLight('#EAE7E1', 0.8);
-    rim.position.set(-4, 2, -3);
-    this.scene.add(rim);
-
-    this.stageGroup = new THREE.Group();
-    this.scene.add(this.stageGroup);
-
+    this.resizeCanvas();
     this.bindEvents();
     this.animate();
   }
 
-  setGarment(product, colorHex) {
-    if (!this.THREE || !this.stageGroup) return;
-    const THREE = this.THREE;
-    while (this.stageGroup.children.length) {
-      this.stageGroup.remove(this.stageGroup.children[0]);
+  resizeCanvas() {
+    if (!this.canvas) return;
+    const rect = this.canvas.getBoundingClientRect();
+    const w = Math.max(240, Math.round(rect.width || this.canvas.clientWidth || 420));
+    const h = Math.max(240, Math.round(rect.height || this.canvas.clientHeight || 380));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (this.canvas.width !== w * dpr || this.canvas.height !== h * dpr) {
+      this.canvas.width = w * dpr;
+      this.canvas.height = h * dpr;
     }
-    const hookMat = new THREE.MeshStandardMaterial({ color: '#C2BFB7', metalness: 0.9, roughness: 0.2 });
-    const woodMat = new THREE.MeshStandardMaterial({ color: '#9C7A58', roughness: 0.5 });
+    this.logicalW = w;
+    this.logicalH = h;
+    this.dpr = dpr;
+  }
 
-    const pivot = new THREE.Group();
-    pivot.position.set(0, 0.55, 0);
-    pivot.add(buildWoodenHanger(THREE, hookMat, woodMat));
+  loadImage(src) {
+    return new Promise((resolve) => {
+      if (!src) {
+        resolve(null);
+        return;
+      }
+      const img = new Image();
+      if (!src.startsWith('data:') && !src.startsWith('./') && !src.startsWith('/')) {
+        img.crossOrigin = 'anonymous';
+      }
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = src;
+    });
+  }
 
-    const { root, clothMat } = buildGarmentMesh(THREE, product, colorHex);
-    pivot.add(root);
-    this.clothMat = clothMat;
+  async setGarment(product, colorHex) {
+    this.product = product;
+    this.defaultHex = product?.colors?.[0]?.hex || '#9E8770';
+    this.currentHex = colorHex || this.defaultHex;
+    this.tintCache.clear();
+    this.yaw = 0.18;
+    this.targetYaw = 0.18;
 
-    this.stageGroup.add(pivot);
-    this.targetRotY = 0.22;
-    this.rotY = 0.22;
+    const frontUrl =
+      product?.front_image_url || `./assets/images/${product?.garment_type || 'coat'}-front.png`;
+    const backUrl =
+      product?.back_image_url ||
+      `./assets/images/${product?.garment_type || 'coat'}-back.png` ||
+      frontUrl;
+
+    const [fImg, bImg] = await Promise.all([this.loadImage(frontUrl), this.loadImage(backUrl)]);
+    this.frontImg = fImg;
+    this.backImg = bImg || fImg;
+    this.refreshTintedBuffers();
+  }
+
+  refreshTintedBuffers() {
+    if (!this.frontImg) return;
+    const keyF = `f:${this.currentHex}`;
+    const keyB = `b:${this.currentHex}`;
+    if (!this.tintCache.has(keyF)) {
+      this.tintCache.set(keyF, buildTintedCanvas(this.frontImg, this.currentHex, this.defaultHex));
+    }
+    if (this.backImg && !this.tintCache.has(keyB)) {
+      this.tintCache.set(keyB, buildTintedCanvas(this.backImg, this.currentHex, this.defaultHex));
+    }
+    this.frontTinted = this.tintCache.get(keyF);
+    this.backTinted = this.tintCache.get(keyB) || this.frontTinted;
   }
 
   setColor(hex) {
-    if (this.clothMat && this.THREE && hex) {
-      this.clothMat.color.set(hex);
-    }
+    this.currentHex = hex || this.defaultHex;
+    this.refreshTintedBuffers();
   }
 
-  snapView(view) {
+  snapView(side) {
     this.autoRotate = false;
-    this.targetRotY = view === 'back' ? Math.PI : 0;
+    // Normalize current yaw near 0 (front) or PI (back)
+    const twoPi = Math.PI * 2;
+    const base = Math.round(this.targetYaw / twoPi) * twoPi;
+    this.targetYaw = side === 'back' ? base + Math.PI : base;
   }
 
   toggleAutoRotate() {
@@ -553,33 +495,27 @@ export class GarmentInspector3D {
   }
 
   bindEvents() {
-    this.onDown = (e) => {
+    this.onPointerDown = (e) => {
       this.isDragging = true;
       this.autoRotate = false;
       this.lastX = e.clientX ?? e.touches?.[0]?.clientX ?? 0;
     };
-    this.onMove = (e) => {
+    this.onPointerMove = (e) => {
       if (!this.isDragging) return;
       const x = e.clientX ?? e.touches?.[0]?.clientX ?? 0;
       const dx = x - this.lastX;
       this.lastX = x;
-      this.targetRotY += dx * 0.015;
+      this.targetYaw += dx * 0.014;
     };
-    this.onUp = () => {
+    this.onPointerUp = () => {
       this.isDragging = false;
     };
-    this.onResize = () => {
-      if (!this.renderer || !this.camera) return;
-      const w = this.canvas.clientWidth || 480;
-      const h = this.canvas.clientHeight || 420;
-      this.camera.aspect = w / h;
-      this.camera.updateProjectionMatrix();
-      this.renderer.setSize(w, h, false);
-    };
+    this.onResize = () => this.resizeCanvas();
 
-    this.canvas.addEventListener('pointerdown', this.onDown);
-    window.addEventListener('pointermove', this.onMove);
-    window.addEventListener('pointerup', this.onUp);
+    this.canvas.addEventListener('pointerdown', this.onPointerDown);
+    window.addEventListener('pointermove', this.onPointerMove);
+    window.addEventListener('pointerup', this.onPointerUp);
+    window.addEventListener('pointercancel', this.onPointerUp);
     window.addEventListener('resize', this.onResize);
   }
 
@@ -587,24 +523,117 @@ export class GarmentInspector3D {
     if (this.disposed) return;
     this.rafId = requestAnimationFrame(() => this.animate());
 
+    this.resizeCanvas();
+    const ctx = this.ctx;
+    const W = this.logicalW;
+    const H = this.logicalH;
+    const dpr = this.dpr || 1;
+
     if (this.autoRotate && !this.isDragging) {
-      this.targetRotY += 0.0065;
+      this.targetYaw += 0.011;
     }
-    this.rotY += (this.targetRotY - this.rotY) * 0.14;
-    if (this.stageGroup) {
-      this.stageGroup.rotation.y = this.rotY;
-      this.stageGroup.rotation.x = this.rotX;
+    this.yaw += (this.targetYaw - this.yaw) * 0.14;
+
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    // Subtle studio gradient backdrop
+    const bgGrad = ctx.createRadialGradient(W * 0.5, H * 0.44, 20, W * 0.5, H * 0.48, Math.max(W, H) * 0.72);
+    bgGrad.addColorStop(0, '#FFFFFF');
+    bgGrad.addColorStop(1, '#F2EFE9');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    const cosY = Math.cos(this.yaw);
+    const sinY = Math.sin(this.yaw);
+    const isFront = cosY >= 0;
+    const buffer = isFront ? this.frontTinted : this.backTinted;
+
+    // 360° Turntable ring arc at bottom (like Video 2 / Reference UI Sheet)
+    ctx.save();
+    ctx.strokeStyle = 'rgba(20, 20, 20, 0.16)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.ellipse(W * 0.5, H - 24, Math.min(110, W * 0.28), 11, 0, 0.22, Math.PI - 0.22);
+    ctx.stroke();
+
+    // Active angle marker dot on 360 ring
+    const markerX = W * 0.5 + sinY * Math.min(110, W * 0.28);
+    const markerY = H - 24 + cosY * 11;
+    ctx.fillStyle = '#B91C1C';
+    ctx.beginPath();
+    ctx.arc(markerX, markerY, 3.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Soft studio floor shadow
+    const shRx = Math.max(26, 82 * (0.38 + 0.62 * Math.abs(cosY)));
+    const shGrad = ctx.createRadialGradient(W * 0.5, H - 26, 4, W * 0.5, H - 26, shRx);
+    shGrad.addColorStop(0, 'rgba(20, 20, 20, 0.16)');
+    shGrad.addColorStop(1, 'rgba(20, 20, 20, 0)');
+    ctx.fillStyle = shGrad;
+    ctx.beginPath();
+    ctx.ellipse(W * 0.5, H - 26, shRx, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (buffer) {
+      const maxH = H - 46;
+      const maxW = W - 36;
+      const aspect = buffer.width / buffer.height;
+      let drawH = maxH;
+      let drawW = drawH * aspect;
+      if (drawW > maxW) {
+        drawW = maxW;
+        drawH = drawW / aspect;
+      }
+
+      const scaleX = Math.max(0.06, Math.abs(cosY));
+      const renderedW = drawW * scaleX;
+      const x = (W - renderedW) / 2;
+      const y = (H - 28 - drawH) / 2 + 4;
+
+      // Subtle vertical shear/tilt + edge depth darkening for 3D cylindrical feel
+      ctx.save();
+      ctx.globalAlpha = 1;
+      ctx.drawImage(buffer, x, y, renderedW, drawH);
+
+      // Dynamic 3D fabric shadow shading as garment rotates past 45 deg
+      const sideShade = (1 - Math.abs(cosY)) * 0.22;
+      if (sideShade > 0.02) {
+        ctx.globalCompositeOperation = 'source-atop';
+        const sheen = ctx.createLinearGradient(x, 0, x + renderedW, 0);
+        if (sinY >= 0) {
+          sheen.addColorStop(0, `rgba(255,255,255,${(sideShade * 0.35).toFixed(2)})`);
+          sheen.addColorStop(1, `rgba(0,0,0,${sideShade.toFixed(2)})`);
+        } else {
+          sheen.addColorStop(0, `rgba(0,0,0,${sideShade.toFixed(2)})`);
+          sheen.addColorStop(1, `rgba(255,255,255,${(sideShade * 0.35).toFixed(2)})`);
+        }
+        ctx.fillStyle = sheen;
+        ctx.fillRect(x, y, renderedW, drawH);
+      }
+      ctx.restore();
     }
-    this.renderer.render(this.scene, this.camera);
+
+    // Side indicator pill in top-right of canvas
+    ctx.save();
+    ctx.font = '600 10px Inter, sans-serif';
+    ctx.fillStyle = 'rgba(20, 20, 20, 0.56)';
+    ctx.textAlign = 'right';
+    ctx.fillText(isFront ? 'FRONT · 360° DRAG' : 'BACK · 360° DRAG', W - 14, 18);
+    ctx.restore();
+
+    ctx.restore();
   }
 
   dispose() {
     this.disposed = true;
     if (this.rafId) cancelAnimationFrame(this.rafId);
-    this.canvas.removeEventListener('pointerdown', this.onDown);
-    window.removeEventListener('pointermove', this.onMove);
-    window.removeEventListener('pointerup', this.onUp);
+    this.canvas?.removeEventListener('pointerdown', this.onPointerDown);
+    window.removeEventListener('pointermove', this.onPointerMove);
+    window.removeEventListener('pointerup', this.onPointerUp);
+    window.removeEventListener('pointercancel', this.onPointerUp);
     window.removeEventListener('resize', this.onResize);
-    this.renderer?.dispose();
   }
 }
