@@ -38,8 +38,8 @@ export function clearRuntimeSupabaseConfig() {
 export const APP_CONFIG = {
   // Replace with your own public Supabase URL & Anon Key for live production,
   // or connect directly via Admin -> Media & Sync without editing files.
-  SUPABASE_URL: '',
-  SUPABASE_ANON_KEY: '',
+  SUPABASE_URL: 'https://mwrkjuzznfghqqvpvgmr.supabase.co',
+  SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im13cmtqdXp6bmZnaHFxdnB2Z21yIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxOTg4ODUsImV4cCI6MjExMTc3NDg4NX0.0aKcyk8qREFppputJCWQ-Q61ZkRw_Q_Uh_OKps9K3j8',
   BRAND_DEFAULT: 'SYLPHOR'
 };
 
