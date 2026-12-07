@@ -183,6 +183,13 @@ export class WardrobeRail3D {
     this.mountEl.classList.toggle('is-blurred', Boolean(blurred));
   }
 
+  setBadgeLabel(label) {
+    this.badgeLabel = label || 'VIEW';
+    this.trackEl?.querySelectorAll('.rail-slot-view-pill').forEach((btn) => {
+      btn.textContent = this.badgeLabel;
+    });
+  }
+
   populateProducts(products) {
     if (!this.trackEl) return;
     this.products = products || [];
@@ -395,9 +402,10 @@ export class GarmentInspector3D {
     this.backTinted = null;
     this.tintCache = new Map();
 
-    this.yaw = 0.22; // slight 3D editorial angle on open
-    this.targetYaw = 0.22;
-    this.autoRotate = true;
+    this.yaw = 0.06; // subtle 3D editorial stance on open
+    this.targetYaw = 0.06;
+    this.autoRotate = false;
+    this.idlePhase = 0;
     this.isDragging = false;
     this.lastX = 0;
     this.rafId = null;
@@ -446,8 +454,8 @@ export class GarmentInspector3D {
     this.defaultHex = product?.colors?.[0]?.hex || '#9E8770';
     this.currentHex = colorHex || this.defaultHex;
     this.tintCache.clear();
-    this.yaw = 0.18;
-    this.targetYaw = 0.18;
+    this.yaw = 0.06;
+    this.targetYaw = 0.06;
 
     const frontUrl =
       product?.front_image_url || `./assets/images/${product?.garment_type || 'coat'}-front.png`;
@@ -529,10 +537,16 @@ export class GarmentInspector3D {
     const H = this.logicalH;
     const dpr = this.dpr || 1;
 
+    this.idlePhase += 0.028;
     if (this.autoRotate && !this.isDragging) {
-      this.targetYaw += 0.011;
+      this.targetYaw += 0.022;
+    } else if (!this.isDragging) {
+      // Gentle studio hanging breath sway when resting
+      this.yaw += ((this.targetYaw + Math.sin(this.idlePhase) * 0.055) - this.yaw) * 0.12;
     }
-    this.yaw += (this.targetYaw - this.yaw) * 0.14;
+    if (this.autoRotate || this.isDragging) {
+      this.yaw += (this.targetYaw - this.yaw) * 0.16;
+    }
 
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
